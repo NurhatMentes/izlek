@@ -2413,7 +2413,7 @@ function renderSeriesCard(series) {
                             <button class="pin-icon ${series.pinned ? 'is-pinned' : ''}" data-id="${esc(series.id)}" title="${series.pinned ? 'Sabitlemeyi kaldır' : 'En üste sabitle'}" aria-pressed="${series.pinned ? 'true' : 'false'}">
                                 <i class="fas fa-thumbtack"></i>
                             </button>
-                            <button class="similar-icon text-amber-500 hover:text-amber-600" data-id="${esc(series.id)}" title="Benzerlerini öner">
+                            <button class="similar-icon text-amber-500 hover:text-amber-600" data-id="${esc(series.id)}" title="Sırada ne var? Benzerleri ve temaları">
                                 <i class="fas fa-lightbulb"></i>
                             </button>
                             <button class="edit-icon text-blue-500 hover:text-blue-700" data-id="${esc(series.id)}" title="Düzenle">
@@ -2495,7 +2495,7 @@ function renderMovieCard(movie) {
                             <button class="pin-icon ${movie.pinned ? 'is-pinned' : ''}" data-id="${esc(movie.id)}" title="${movie.pinned ? 'Sabitlemeyi kaldır' : 'En üste sabitle'}" aria-pressed="${movie.pinned ? 'true' : 'false'}">
                                 <i class="fas fa-thumbtack"></i>
                             </button>
-                            <button class="similar-icon text-amber-500 hover:text-amber-600" data-id="${esc(movie.id)}" title="Benzerlerini öner">
+                            <button class="similar-icon text-amber-500 hover:text-amber-600" data-id="${esc(movie.id)}" title="Sırada ne var? Benzerleri ve temaları">
                                 <i class="fas fa-lightbulb"></i>
                             </button>
                             <button class="edit-icon text-blue-500 hover:text-blue-700" data-id="${esc(movie.id)}" title="Düzenle">
@@ -8144,8 +8144,151 @@ function renderRecCard(rec, reason) {
     `;
 }
 
-// --- Tek bir yapıma benzerler (kart üzerindeki 💡) ---
+// --- Tek bir yapımın devamında ne izlenir: benzerler + temalar (kart üzerindeki 💡) ---
 const recsModal = document.getElementById('recsModal');
+const THEME_CACHE_TTL = 30 * 24 * 60 * 60 * 1000; // anahtar kelimeler nadiren değişir
+const THEME_MAX = 12;
+// TMDB anahtar kelimeleri İngilizce gelir; sık görülenlerin Türkçesi
+const THEME_TR = {
+    'time travel': 'Zaman yolculuğu', 'time loop': 'Zaman döngüsü', 'time paradox': 'Zaman paradoksu',
+    'parallel universe': 'Paralel evren', 'parallel world': 'Paralel dünya', 'alternate reality': 'Alternatif gerçeklik',
+    'alternate history': 'Alternatif tarih', 'alternate timeline': 'Alternatif zaman çizgisi', 'multiverse': 'Çoklu evren',
+    'dystopia': 'Distopya', 'post-apocalyptic future': 'Kıyamet sonrası', 'apocalypse': 'Kıyamet', 'end of the world': 'Dünyanın sonu',
+    'artificial intelligence (a.i.)': 'Yapay zekâ', 'artificial intelligence': 'Yapay zekâ', 'robot': 'Robot', 'android': 'Android',
+    'cyberpunk': 'Cyberpunk', 'virtual reality': 'Sanal gerçeklik', 'simulation': 'Simülasyon', 'hacker': 'Hacker',
+    'space': 'Uzay', 'space travel': 'Uzay yolculuğu', 'space opera': 'Uzay operası', 'alien': 'Uzaylı', 'alien invasion': 'Uzaylı istilası',
+    'spacecraft': 'Uzay gemisi', 'wormhole': 'Solucan deliği', 'black hole': 'Kara delik', 'mars': 'Mars',
+    'superhero': 'Süper kahraman', 'superpower': 'Süper güç', 'mutant': 'Mutant', 'magic': 'Büyü', 'witch': 'Cadı', 'wizard': 'Büyücü',
+    'vampire': 'Vampir', 'werewolf': 'Kurt adam', 'zombie': 'Zombi', 'ghost': 'Hayalet', 'demon': 'İblis', 'monster': 'Canavar',
+    'dragon': 'Ejderha', 'supernatural': 'Doğaüstü', 'haunted house': 'Perili ev', 'possession': 'Ele geçirilme', 'curse': 'Lanet',
+    'serial killer': 'Seri katil', 'murder': 'Cinayet', 'detective': 'Dedektif', 'investigation': 'Soruşturma', 'whodunit': 'Katil kim',
+    'heist': 'Soygun', 'bank robbery': 'Banka soygunu', 'mafia': 'Mafya', 'gangster': 'Gangster', 'drug cartel': 'Uyuşturucu karteli',
+    'organized crime': 'Organize suç', 'prison': 'Hapishane', 'prison escape': 'Hapisten kaçış', 'kidnapping': 'Kaçırılma',
+    'revenge': 'İntikam', 'conspiracy': 'Komplo', 'spy': 'Casus', 'espionage': 'Casusluk', 'secret agent': 'Gizli ajan',
+    'assassin': 'Suikastçı', 'hitman': 'Tetikçi', 'terrorism': 'Terör', 'police': 'Polis', 'fbi': 'FBI', 'cia': 'CIA', 'lawyer': 'Avukat',
+    'courtroom': 'Mahkeme', 'political intrigue': 'Siyasi entrika', 'politics': 'Siyaset', 'corruption': 'Yolsuzluk',
+    'survival': 'Hayatta kalma', 'pandemic': 'Salgın', 'virus': 'Virüs', 'disaster': 'Felaket', 'island': 'Ada', 'missing person': 'Kayıp kişi',
+    'missing child': 'Kayıp çocuk', 'small town': 'Küçük kasaba', 'mystery': 'Gizem', 'secret': 'Sır', 'amnesia': 'Hafıza kaybı',
+    'memory': 'Hafıza', 'dream': 'Rüya', 'psychological thriller': 'Psikolojik gerilim', 'mind control': 'Zihin kontrolü',
+    'cult': 'Tarikat', 'religion': 'Din', 'mythology': 'Mitoloji', 'norse mythology': 'İskandinav mitolojisi', 'greek mythology': 'Yunan mitolojisi',
+    'world war ii': '2. Dünya Savaşı', 'world war i': '1. Dünya Savaşı', 'war': 'Savaş', 'cold war': 'Soğuk Savaş', 'nazi': 'Naziler',
+    'middle ages': 'Orta Çağ', 'medieval': 'Orta Çağ', 'viking': 'Vikingler', 'samurai': 'Samuray', 'ancient rome': 'Antik Roma',
+    'ottoman empire': 'Osmanlı', 'kingdom': 'Krallık', 'royalty': 'Kraliyet', 'historical fiction': 'Tarihî kurgu', 'biography': 'Biyografi',
+    'based on true story': 'Gerçek hikâye', 'true crime': 'Gerçek suç', 'coming of age': 'Büyüme hikâyesi', 'high school': 'Lise',
+    'friendship': 'Dostluk', 'family': 'Aile', 'love triangle': 'Aşk üçgeni', 'road trip': 'Yol hikâyesi', 'sports': 'Spor',
+    'martial arts': 'Dövüş sanatları', 'anime': 'Anime', 'based on manga': 'Mangadan uyarlama', 'based on comic': 'Çizgi romandan uyarlama',
+    'based on video game': 'Oyundan uyarlama', 'video game': 'Video oyunu', 'chess': 'Satranç', 'music': 'Müzik', 'cooking': 'Yemek',
+    'medical': 'Tıp', 'hospital': 'Hastane', 'doctor': 'Doktor', 'scientist': 'Bilim insanı', 'experiment': 'Deney', 'genetics': 'Genetik',
+    'clone': 'Klon', 'nuclear power plant': 'Nükleer santral', 'cave': 'Mağara', 'forest': 'Orman', 'western': 'Western',
+    'pirate': 'Korsan', 'treasure': 'Hazine', 'dinosaur': 'Dinozor', 'giant monster': 'Dev canavar', 'kaiju': 'Kaiju',
+    'anthology': 'Antoloji', 'dark comedy': 'Kara mizah', 'satire': 'Hiciv', 'mockumentary': 'Sahte belgesel', 'sitcom': 'Sitcom',
+    'neo-noir': 'Neo-noir', 'film noir': 'Kara film', 'steampunk': 'Steampunk', 'fairy tale': 'Masal', 'afterlife': 'Öbür dünya',
+    'death': 'Ölüm', 'grief': 'Yas', 'immortality': 'Ölümsüzlük', 'reincarnation': 'Reenkarnasyon', 'fate': 'Kader', 'destiny': 'Kader'
+};
+// Tema olmayan, yapım tekniğiyle ilgili anahtar kelimeler
+const THEME_NOISE = /^(based on (novel|book|novel or book|play|short story|young adult novel)|woman director|duringcreditsstinger|aftercreditsstinger|sequel|remake|reboot|spin off|prequel|miniseries|mini-series|tv series|limited series|3d|imax|live action|black and white|independent film|netflix|.* tv series|.*ed$)/i;
+let themeExplorer = null; // { kind, itemId, name, tmdbId, themes, active, typeFilter, token }
+
+function themeLabel(name) {
+    const key = String(name || '').trim().toLowerCase();
+    if (THEME_TR[key]) return THEME_TR[key];
+    return key.charAt(0).toUpperCase() + key.slice(1);
+}
+
+// Bir yapımın temaları (TMDB anahtar kelimeleri, önbellekli)
+async function fetchThemes(kind, tmdbId) {
+    const cacheKey = 'themeCache:' + recKey(kind, tmdbId);
+    const cached = safeParse(cacheKey, null);
+    if (cached && Date.now() - cached.at < THEME_CACHE_TTL && Array.isArray(cached.items)) return cached.items;
+    const data = await tmdbFetch((kind === 'series' ? '/tv/' : '/movie/') + tmdbId + '/keywords');
+    const raw = (kind === 'series' ? data.results : data.keywords) || [];
+    const seen = new Set();
+    const all = raw
+        .filter(k => k && k.id && k.name && !THEME_NOISE.test(k.name))
+        .map(k => ({ id: k.id, name: k.name, label: themeLabel(k.name), known: !!THEME_TR[String(k.name).toLowerCase()] }))
+        .filter(k => !seen.has(k.label) && seen.add(k.label));
+    // Türkçesi bilinenler (genelde en tanımlayıcı temalar) öne gelir
+    const items = [...all.filter(k => k.known), ...all.filter(k => !k.known)]
+        .slice(0, THEME_MAX)
+        .map(({ id, name, label }) => ({ id, name, label }));
+    try { __origSetItem(cacheKey, JSON.stringify({ at: Date.now(), items })); } catch (_) {}
+    return items;
+}
+
+// Bir temadaki dizi ve filmler birlikte (önbellekli)
+async function fetchThemeTitles(keywordId) {
+    const cacheKey = 'themeTitles:' + keywordId;
+    const cached = safeParse(cacheKey, null);
+    if (cached && Date.now() - cached.at < RECS_CACHE_TTL && Array.isArray(cached.items)) return cached.items;
+    const params = { with_keywords: keywordId, sort_by: 'vote_count.desc', 'vote_count.gte': 30, page: 1 };
+    const [tv, movie] = await Promise.allSettled([tmdbFetch('/discover/tv', params), tmdbFetch('/discover/movie', params)]);
+    if (tv.status === 'rejected' && movie.status === 'rejected') throw tv.reason;
+    const pick = (res, kind) => res.status === 'fulfilled' ? (res.value.results || []).map(r => mapTmdbResult(kind, r)).filter(r => r.title) : [];
+    // Dizi ve filmi sırayla karıştır ki biri diğerini aşağı itmesin
+    const a = pick(tv, 'series'), b = pick(movie, 'movie');
+    const items = [];
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+        if (a[i]) items.push(a[i]);
+        if (b[i]) items.push(b[i]);
+    }
+    try { __origSetItem(cacheKey, JSON.stringify({ at: Date.now(), items })); } catch (_) {}
+    return items;
+}
+
+function renderThemeChips() {
+    const el = document.getElementById('recsModalThemes');
+    if (!el) return;
+    const st = themeExplorer;
+    if (!st || !st.tmdbId) { el.innerHTML = ''; return; }
+    const chip = (id, icon, text) => `<button type="button" class="theme-chip${String(st.active) === String(id) ? ' is-active' : ''}" data-theme-id="${esc(id)}" aria-pressed="${String(st.active) === String(id)}"><i class="fas ${icon}"></i> ${esc(text)}</button>`;
+    const kinds = [['all', 'Hepsi'], ['series', 'Dizi'], ['movie', 'Film']];
+    el.innerHTML = `
+        <div class="theme-chips">
+            ${chip('similar', 'fa-wand-magic-sparkles', 'Benzerleri')}
+            ${st.themes.map(t => chip(t.id, 'fa-hashtag', t.label)).join('')}
+        </div>
+        ${st.active !== 'similar' ? `<div class="theme-kinds" role="group" aria-label="Tür">
+            ${kinds.map(([k, text]) => `<button type="button" class="theme-kind${st.typeFilter === k ? ' is-active' : ''}" data-theme-kind="${k}">${text}</button>`).join('')}
+        </div>` : ''}`;
+}
+
+async function renderThemeResults() {
+    const st = themeExplorer;
+    if (!st) return;
+    const statusEl = document.getElementById('recsModalStatus');
+    const listEl = document.getElementById('recsModalList');
+    const token = ++st.token;
+    renderThemeChips();
+    listEl.innerHTML = '';
+    statusEl.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Getiriliyor...';
+    try {
+        const dismissed = getDismissedRecs();
+        const isSelf = r => r.kind === st.kind && Number(r.id) === Number(st.tmdbId);
+        let recs;
+        let lead;
+        if (st.active === 'similar') {
+            recs = await fetchRecommendations(st.kind, st.tmdbId);
+            lead = `"${st.name}" sevenlerin izledikleri`;
+        } else {
+            const theme = st.themes.find(t => String(t.id) === String(st.active));
+            recs = await fetchThemeTitles(st.active);
+            if (st.typeFilter !== 'all') recs = recs.filter(r => r.kind === st.typeFilter);
+            lead = `"${theme ? theme.label : ''}" temalı yapımlar`;
+        }
+        if (token !== st.token) return; // bu arada başka temaya geçildi
+        recs = recs.filter(r => !dismissed.has(recKey(r.kind, r.id)) && !isSelf(r));
+        if (!recs.length) {
+            statusEl.textContent = 'Burada gösterecek yapım bulunamadı.';
+            return;
+        }
+        const shown = recs.slice(0, 30);
+        const notInList = shown.filter(r => !isInMyList(r.kind, r)).length;
+        statusEl.textContent = `${lead}: ${shown.length} yapım, ${notInList} tanesi listende yok.`;
+        listEl.innerHTML = shown.map(r => renderRecCard(r, null)).join('');
+    } catch (err) {
+        if (token === st.token) statusEl.textContent = err.message;
+    }
+}
 
 async function showSimilarFor(kind, id) {
     const list = kind === 'series' ? seriesData : moviesData;
@@ -8154,8 +8297,10 @@ async function showSimilarFor(kind, id) {
     const titleEl = document.getElementById('recsModalTitle');
     const statusEl = document.getElementById('recsModalStatus');
     const listEl = document.getElementById('recsModalList');
-    titleEl.textContent = `"${item.name}" sevenler bunları da sevdi`;
+    titleEl.textContent = `"${item.name}" gibi: sırada ne var?`;
     listEl.innerHTML = '';
+    themeExplorer = { kind, itemId: item.id, name: item.name, tmdbId: null, themes: [], active: 'similar', typeFilter: 'all', token: 0 };
+    renderThemeChips();
     recsModal.classList.add('active');
 
     if (!hasTmdbKey()) {
@@ -8163,21 +8308,19 @@ async function showSimilarFor(kind, id) {
         return;
     }
     statusEl.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Öneriler getiriliyor...';
+    const st = themeExplorer;
     try {
         const tmdbId = await resolveTmdbId(kind, item);
+        if (themeExplorer !== st) return;
         if (!tmdbId) {
             statusEl.textContent = `"${item.name}" TMDB'de bulunamadı. Düzenle ekranındaki ✨ ile doğru yapımı seçersen öneriler çalışır.`;
             return;
         }
-        const dismissed = getDismissedRecs();
-        const recs = (await fetchRecommendations(kind, tmdbId)).filter(r => !dismissed.has(recKey(r.kind, r.id)));
-        if (!recs.length) {
-            statusEl.textContent = 'Bu yapım için öneri bulunamadı.';
-            return;
-        }
-        const notInList = recs.filter(r => !isInMyList(r.kind, r)).length;
-        statusEl.textContent = `${recs.length} öneri (${notInList} tanesi listende yok).`;
-        listEl.innerHTML = recs.slice(0, 20).map(r => renderRecCard(r, null)).join('');
+        st.tmdbId = tmdbId;
+        // Temalar gelmese de benzerler gösterilir
+        st.themes = await fetchThemes(kind, tmdbId).catch(() => []);
+        if (themeExplorer !== st) return;
+        await renderThemeResults();
     } catch (err) {
         statusEl.textContent = err.message;
     }
@@ -8318,12 +8461,34 @@ function setupRecommendations() {
             return;
         }
 
+        const themeBtn = target.closest('[data-theme-id]');
+        if (themeBtn && themeExplorer) {
+            const raw = themeBtn.getAttribute('data-theme-id');
+            themeExplorer.active = raw === 'similar' ? 'similar' : Number(raw);
+            renderThemeResults();
+            return;
+        }
+        const themeKindBtn = target.closest('[data-theme-kind]');
+        if (themeKindBtn && themeExplorer) {
+            themeExplorer.typeFilter = themeKindBtn.getAttribute('data-theme-kind');
+            renderThemeResults();
+            return;
+        }
+
         const addBtn = target.closest('[data-rec-add]');
         if (addBtn) {
             const rec = recsIndex.get(addBtn.getAttribute('data-rec-add'));
             if (!rec) return;
+            // Tema üzerinden ekleniyorsa tema adı etiket olarak önerilir
+            const fromTheme = addBtn.closest('#recsModalList') && themeExplorer && themeExplorer.active !== 'similar'
+                ? themeExplorer.themes.find(t => String(t.id) === String(themeExplorer.active))
+                : null;
             closeModal(recsModal);
             if (rec.kind === 'series') addSeries(rec.title); else addMovie(rec.title);
+            if (fromTheme) {
+                const prefix = rec.kind === 'series' ? 'series' : 'movie';
+                setTagsInContainer(prefix + 'TagsContainer', prefix + 'TagsInput', [fromTheme.label.toLowerCase()]);
+            }
             // Ekleme penceresini TMDB bilgileriyle otomatik doldur
             applyAutoFillResult(rec.kind, { source: 'tmdb', id: rec.id, title: rec.title });
             return;

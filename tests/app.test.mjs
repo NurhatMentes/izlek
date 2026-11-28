@@ -1093,3 +1093,42 @@ test('yeni sezon rozeti: formdan elle eklenen sezon da işaretlenir', () => {
     assert.equal(doc.querySelectorAll('.series-card .new-season-badge').length, 1);
     w.close();
 });
+
+test('tema gezgini: temalar çip olur, temaya tıklayınca dizi ve filmler gelir, eklerken etiket önerilir', async () => {
+    const w = loadApp({ seriesData: [{ id: 1, name: 'Dark', categories: [], tmdbId: 70523, tmdbType: 'tv',
+        seasons: [{ season: 1, totalEpisodes: 10, watchedEpisodes: 10 }], createdAt: '2024-01-01T00:00:00Z' }] });
+    w.localStorage.setItem('tmdbKey', 'test');
+    const json = body => ({ ok: true, status: 200, json: async () => body });
+    w.fetch = async url => {
+        const u = new URL(url);
+        if (u.pathname.endsWith('/tv/70523/keywords')) return json({ results: [
+            { id: 4379, name: 'time travel' }, { id: 818, name: 'based on novel or book' }, { id: 9999, name: 'small town' }] });
+        if (u.pathname.endsWith('/tv/70523/recommendations')) return json({ results: Array.from({ length: 9 }, (_, i) => ({ id: 100 + i, name: 'Benzer ' + i })) });
+        if (u.pathname.endsWith('/discover/tv')) return json({ results: [{ id: 70523, name: 'Dark' }, { id: 201, name: 'Zaman Dizisi', first_air_date: '2019-01-01' }] });
+        if (u.pathname.endsWith('/discover/movie')) return json({ results: [{ id: 301, title: 'Zaman Filmi', release_date: '2014-01-01' }] });
+        return json({ results: [] });
+    };
+    const doc = w.document;
+    const tick = () => new Promise(r => setTimeout(r, 20));
+
+    await w.showSimilarFor('series', 1);
+    const chips = Array.from(doc.querySelectorAll('#recsModalThemes .theme-chip')).map(c => c.textContent.trim());
+    assert.deepEqual(chips, ['Benzerleri', 'Zaman yolculuğu', 'Küçük kasaba'], 'gürültü anahtar kelimeler elenir, Türkçeleştirilir');
+    assert.equal(doc.querySelectorAll('#recsModalList .rec-card').length, 9);
+
+    doc.querySelector('#recsModalThemes [data-theme-id="4379"]').click();
+    await tick();
+    const titles = Array.from(doc.querySelectorAll('#recsModalList .rec-title')).map(e => e.textContent.trim());
+    assert.equal(titles.length, 2, 'yapımın kendisi listede yok');
+    assert.ok(titles.some(x => x.startsWith('Zaman Dizisi')) && titles.some(x => x.startsWith('Zaman Filmi')), 'dizi ve film birlikte');
+
+    doc.querySelector('#recsModalThemes [data-theme-kind="movie"]').click();
+    await tick();
+    assert.equal(doc.querySelectorAll('#recsModalList .rec-card').length, 1);
+
+    doc.querySelector('#recsModalList [data-rec-add]').click();
+    assert.deepEqual(JSON.parse(JSON.stringify(w.getTagsFromContainer('movieTagsContainer'))), ['zaman yolculuğu']);
+    for (let i = 0; i < 10; i++) await tick(); // otomatik doldurma bitsin
+    assert.deepEqual(JSON.parse(JSON.stringify(w.getTagsFromContainer('movieTagsContainer'))), ['zaman yolculuğu'], 'otomatik doldurma etiketi silmez');
+    w.close();
+});

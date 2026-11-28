@@ -2173,6 +2173,53 @@ html.dark[data-accent-boot] { background: #0f172a; }
     width: 94%;
 }
 
+/* Tema gezgini: "sırada ne var?" */
+.theme-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+.theme-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+.theme-chip i { font-size: 0.75em; opacity: 0.7; }
+.theme-chip:hover { transform: translateY(-1px); border-color: var(--primary); }
+.theme-chip.is-active {
+    color: #fff;
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 35%, transparent);
+}
+.theme-chip.is-active i { opacity: 1; }
+.theme-kinds {
+    display: inline-flex;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+}
+.theme-kind {
+    padding: 4px 14px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+}
+.theme-kind.is-active { background: var(--primary); color: #fff; }
+
 .recs-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));

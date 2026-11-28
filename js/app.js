@@ -8114,14 +8114,14 @@ async function fetchRecommendations(kind, tmdbId) {
     return items;
 }
 
-function renderRecCard(rec, reason) {
+function renderRecCard(rec, reason, extra = {}) {
     const key = recKey(rec.kind, rec.id);
     recsIndex.set(key, rec);
     const inList = isInMyList(rec.kind, rec);
     const typeText = rec.kind === 'series' ? 'Dizi' : 'Film';
     const poster = safeUrl(rec.poster);
     return `
-        <div class="rec-card" data-rec-key="${esc(key)}">
+        <div class="rec-card${extra.poster ? ' rec-card--poster' : ''}" data-rec-key="${esc(key)}">
             <div class="rec-poster">
                 ${poster ? `<img src="${esc(poster)}" alt="${esc(rec.title)}" loading="lazy" onerror="handleImageError(this)">` : '<div class="rec-noposter"><i class="fas fa-image"></i></div>'}
                 <button type="button" class="rec-play" data-rec-trailer="${esc(key)}" title="Fragmanı izle" aria-label="${esc(rec.title)} fragmanını izle"><i class="fas fa-play"></i></button>
@@ -8132,6 +8132,7 @@ function renderRecCard(rec, reason) {
                 <div class="rec-title">${esc(rec.title)}${rec.year && !rec.date ? ` <span class="rec-year">(${esc(rec.year)})</span>` : ''}</div>
                 ${rec.date ? renderRecDate(rec.date) : ''}
                 ${reason ? `<div class="rec-reason"><i class="fas fa-heart mr-1"></i>${esc(reason)}</div>` : ''}
+                ${extra.matchHtml || ''}
                 ${rec.overview ? `<p class="rec-overview">${esc(rec.overview)}</p>` : ''}
                 <div class="rec-actions">
                     ${inList
@@ -8187,7 +8188,10 @@ const THEME_TR = {
 };
 // Tema olmayan, yapım tekniğiyle ilgili anahtar kelimeler
 const THEME_NOISE = /^(based on (novel|book|novel or book|play|short story|young adult novel)|woman director|duringcreditsstinger|aftercreditsstinger|sequel|remake|reboot|spin off|prequel|miniseries|mini-series|tv series|limited series|3d|imax|live action|black and white|independent film|netflix|.* tv series|.*ed$)/i;
-let themeExplorer = null; // { kind, itemId, name, tmdbId, themes, active, typeFilter, token }
+const THEME_PAGE = 24; // bir seferde gösterilen kart
+const THEME_SCORED = 8; // nokta atışı puanlamasına giren tema sayısı
+// { kind, itemId, name, tmdbId, themes, mode: 'best' | 'similar' | 'themes', selected, typeFilter, limit, token, matches }
+let themeExplorer = null;
 
 function themeLabel(name) {
     const key = String(name || '').trim().toLowerCase();
@@ -8215,24 +8219,113 @@ async function fetchThemes(kind, tmdbId) {
     return items;
 }
 
-// Bir temadaki dizi ve filmler birlikte (önbellekli)
-async function fetchThemeTitles(keywordId) {
-    const cacheKey = 'themeTitles:' + keywordId;
+// Verilen temaların HEPSİNİ taşıyan dizi ve filmler birlikte (önbellekli).
+// total: temanın TMDB'de kaç yapımda geçtiği; nadir tema daha ayırt edicidir.
+async function fetchThemeTitles(keywordIds, pages = 2) {
+    const ids = [].concat(keywordIds).map(Number).sort((x, y) => x - y);
+    const cacheKey = 'themeTitles2:' + ids.join(',') + ':' + pages;
     const cached = safeParse(cacheKey, null);
-    if (cached && Date.now() - cached.at < RECS_CACHE_TTL && Array.isArray(cached.items)) return cached.items;
-    const params = { with_keywords: keywordId, sort_by: 'vote_count.desc', 'vote_count.gte': 30, page: 1 };
-    const [tv, movie] = await Promise.allSettled([tmdbFetch('/discover/tv', params), tmdbFetch('/discover/movie', params)]);
-    if (tv.status === 'rejected' && movie.status === 'rejected') throw tv.reason;
-    const pick = (res, kind) => res.status === 'fulfilled' ? (res.value.results || []).map(r => mapTmdbResult(kind, r)).filter(r => r.title) : [];
+    if (cached && Date.now() - cached.at < RECS_CACHE_TTL && Array.isArray(cached.items)) return cached;
+    const jobs = [];
+    for (const kind of ['series', 'movie']) {
+        for (let page = 1; page <= pages; page++) {
+            jobs.push(tmdbFetch(kind === 'series' ? '/discover/tv' : '/discover/movie',
+                { with_keywords: ids.join(','), sort_by: 'vote_count.desc', 'vote_count.gte': 20, page })
+                .then(data => ({ kind, page, data })));
+        }
+    }
+    const settled = await Promise.allSettled(jobs);
+    const ok = settled.filter(r => r.status === 'fulfilled').map(r => r.value);
+    if (!ok.length) throw settled[0].reason;
+    const byKind = kind => ok.filter(r => r.kind === kind).sort((x, y) => x.page - y.page)
+        .flatMap(r => (r.data.results || []).map(x => mapTmdbResult(kind, x))).filter(r => r.title);
+    const total = ['series', 'movie'].reduce((sum, kind) => {
+        const first = ok.find(r => r.kind === kind);
+        return sum + (first ? Number(first.data.total_results) || 0 : 0);
+    }, 0);
     // Dizi ve filmi sırayla karıştır ki biri diğerini aşağı itmesin
-    const a = pick(tv, 'series'), b = pick(movie, 'movie');
+    const a = byKind('series'), b = byKind('movie');
     const items = [];
     for (let i = 0; i < Math.max(a.length, b.length); i++) {
         if (a[i]) items.push(a[i]);
         if (b[i]) items.push(b[i]);
     }
+    const result = { at: Date.now(), items, total };
+    try { __origSetItem(cacheKey, JSON.stringify(result)); } catch (_) {}
+    return result;
+}
+
+// Benzerler, geniş: önerilerin iki sayfası + "similar" (önbellekli)
+async function fetchRecommendationsDeep(kind, tmdbId) {
+    const cacheKey = 'recsDeep:' + recKey(kind, tmdbId);
+    const cached = safeParse(cacheKey, null);
+    if (cached && Date.now() - cached.at < RECS_CACHE_TTL && Array.isArray(cached.items)) return cached.items;
+    const base = (kind === 'series' ? '/tv/' : '/movie/') + tmdbId;
+    const settled = await Promise.allSettled([
+        tmdbFetch(base + '/recommendations', { page: 1 }),
+        tmdbFetch(base + '/recommendations', { page: 2 }),
+        tmdbFetch(base + '/similar', { page: 1 })
+    ]);
+    if (settled[0].status === 'rejected') throw settled[0].reason;
+    const seen = new Set();
+    const items = settled.filter(r => r.status === 'fulfilled').flatMap(r => r.value.results || [])
+        .filter(r => r && r.id && !seen.has(r.id) && seen.add(r.id))
+        .map(r => mapTmdbResult(kind, r))
+        .filter(r => r.title);
     try { __origSetItem(cacheKey, JSON.stringify({ at: Date.now(), items })); } catch (_) {}
     return items;
+}
+
+// Nokta atışı: her temanın yapımlarını toplayıp ortak temaya göre puanlar.
+// Nadir tema (ör. "zaman döngüsü") yaygın temadan (ör. "aile") daha çok puan getirir.
+async function buildThemeMatches(st) {
+    if (st.matches) return st.matches;
+    const scored = st.themes.slice(0, THEME_SCORED);
+    const index = new Map(); // "movie:1" -> { rec, themes: [id], inRecs }
+    const weights = new Map();
+    const touch = rec => {
+        const key = recKey(rec.kind, rec.id);
+        if (!index.has(key)) index.set(key, { rec, themes: [], inRecs: false });
+        return index.get(key);
+    };
+    // TMDB'yi yormamak için temalar dörderli gruplar hâlinde istenir
+    for (let i = 0; i < scored.length; i += 4) {
+        const group = scored.slice(i, i + 4);
+        const results = await Promise.allSettled(group.map(t => fetchThemeTitles(t.id)));
+        results.forEach((res, j) => {
+            if (res.status !== 'fulfilled') return;
+            const theme = group[j];
+            weights.set(theme.id, 1 / Math.log10(10 + (res.value.total || res.value.items.length)));
+            res.value.items.forEach(rec => {
+                const entry = touch(rec);
+                if (!entry.themes.includes(theme.id)) entry.themes.push(theme.id);
+            });
+        });
+    }
+    const recs = await fetchRecommendationsDeep(st.kind, st.tmdbId).catch(() => []);
+    recs.forEach(rec => { touch(rec).inRecs = true; });
+    const avg = weights.size ? Array.from(weights.values()).reduce((x, y) => x + y, 0) / weights.size : 1;
+    index.forEach(entry => {
+        entry.score = entry.themes.reduce((sum, id) => sum + (weights.get(id) || 0), 0)
+            + (entry.inRecs ? avg * 0.75 : 0)
+            + (entry.rec.vote || 0) / 10 * avg * 0.3;
+    });
+    st.matches = { index, scoredIds: scored.map(t => t.id), recs };
+    return st.matches;
+}
+
+function themeMatchHtml(st, rec) {
+    if (!st.matches || !st.matches.scoredIds.length) return '';
+    const entry = st.matches.index.get(recKey(rec.kind, rec.id));
+    const shared = entry ? entry.themes : [];
+    if (!shared.length) return '';
+    const labels = st.themes.filter(t => shared.includes(t.id)).map(t => t.label);
+    const total = st.matches.scoredIds.length;
+    return `
+        <div class="rec-match" title="${esc(st.name)} ile ortak temalar: ${esc(labels.join(', '))}">
+            <div class="rec-match-bar" aria-hidden="true">${st.matches.scoredIds.map(id => `<span class="${shared.includes(id) ? 'is-on' : ''}"></span>`).join('')}</div>
+            <div class="rec-match-text"><strong>${shared.length}/${total} ortak tema</strong> · ${esc(labels.join(' · '))}</div>
+        </div>`;
 }
 
 function renderThemeChips() {
@@ -8240,16 +8333,21 @@ function renderThemeChips() {
     if (!el) return;
     const st = themeExplorer;
     if (!st || !st.tmdbId) { el.innerHTML = ''; return; }
-    const chip = (id, icon, text) => `<button type="button" class="theme-chip${String(st.active) === String(id) ? ' is-active' : ''}" data-theme-id="${esc(id)}" aria-pressed="${String(st.active) === String(id)}"><i class="fas ${icon}"></i> ${esc(text)}</button>`;
+    const chip = (id, on, icon, text) => `<button type="button" class="theme-chip${on ? ' is-active' : ''}" data-theme-id="${esc(id)}" aria-pressed="${on}"><i class="fas ${icon}"></i> ${esc(text)}</button>`;
     const kinds = [['all', 'Hepsi'], ['series', 'Dizi'], ['movie', 'Film']];
     el.innerHTML = `
         <div class="theme-chips">
-            ${chip('similar', 'fa-wand-magic-sparkles', 'Benzerleri')}
-            ${st.themes.map(t => chip(t.id, 'fa-hashtag', t.label)).join('')}
+            ${st.themes.length ? chip('best', st.mode === 'best', 'fa-bullseye', 'Nokta atışı') : ''}
+            ${chip('similar', st.mode === 'similar', 'fa-wand-magic-sparkles', 'Benzerleri')}
+            ${st.themes.length ? '<span class="theme-sep" aria-hidden="true"></span>' : ''}
+            ${st.themes.map(t => chip(t.id, st.mode === 'themes' && st.selected.includes(t.id), 'fa-hashtag', t.label)).join('')}
         </div>
-        ${st.active !== 'similar' ? `<div class="theme-kinds" role="group" aria-label="Tür">
-            ${kinds.map(([k, text]) => `<button type="button" class="theme-kind${st.typeFilter === k ? ' is-active' : ''}" data-theme-kind="${k}">${text}</button>`).join('')}
-        </div>` : ''}`;
+        <div class="theme-toolbar">
+            <div class="theme-kinds" role="group" aria-label="Tür">
+                ${kinds.map(([k, text]) => `<button type="button" class="theme-kind${st.typeFilter === k ? ' is-active' : ''}" data-theme-kind="${k}">${text}</button>`).join('')}
+            </div>
+            ${st.themes.length ? '<span class="theme-hint">Birden fazla tema seçersen yalnızca hepsini taşıyanlar kalır.</span>' : ''}
+        </div>`;
 }
 
 async function renderThemeResults() {
@@ -8262,29 +8360,42 @@ async function renderThemeResults() {
     listEl.innerHTML = '';
     statusEl.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Getiriliyor...';
     try {
-        const dismissed = getDismissedRecs();
-        const isSelf = r => r.kind === st.kind && Number(r.id) === Number(st.tmdbId);
         let recs;
         let lead;
-        if (st.active === 'similar') {
-            recs = await fetchRecommendations(st.kind, st.tmdbId);
+        if (st.mode === 'best') {
+            const m = await buildThemeMatches(st);
+            const all = Array.from(m.index.values()).sort((x, y) => y.score - x.score);
+            // Önce gerçekten yakın olanlar; az kalırsa tek ortak temalılar da eklenir
+            let close = all.filter(e => e.themes.length >= 2 || (e.themes.length === 1 && e.inRecs));
+            if (close.length < THEME_PAGE) close = all.filter(e => e.themes.length >= 1 || e.inRecs);
+            recs = close.map(e => e.rec);
+            lead = `"${st.name}" ile en çok ortak teması olanlar`;
+        } else if (st.mode === 'similar') {
+            recs = await fetchRecommendationsDeep(st.kind, st.tmdbId);
             lead = `"${st.name}" sevenlerin izledikleri`;
         } else {
-            const theme = st.themes.find(t => String(t.id) === String(st.active));
-            recs = await fetchThemeTitles(st.active);
-            if (st.typeFilter !== 'all') recs = recs.filter(r => r.kind === st.typeFilter);
-            lead = `"${theme ? theme.label : ''}" temalı yapımlar`;
+            const labels = st.themes.filter(t => st.selected.includes(t.id)).map(t => t.label);
+            recs = (await fetchThemeTitles(st.selected, 3)).items;
+            lead = `${labels.map(l => '"' + l + '"').join(' + ')} temalı yapımlar`;
         }
-        if (token !== st.token) return; // bu arada başka temaya geçildi
-        recs = recs.filter(r => !dismissed.has(recKey(r.kind, r.id)) && !isSelf(r));
+        if (token !== st.token) return; // bu arada başka seçime geçildi
+        const dismissed = getDismissedRecs();
+        const isSelf = r => r.kind === st.kind && Number(r.id) === Number(st.tmdbId);
+        recs = recs.filter(r => !dismissed.has(recKey(r.kind, r.id)) && !isSelf(r)
+            && (st.typeFilter === 'all' || r.kind === st.typeFilter));
         if (!recs.length) {
-            statusEl.textContent = 'Burada gösterecek yapım bulunamadı.';
+            statusEl.textContent = st.mode === 'themes' && st.selected.length > 1
+                ? 'Bu temaların hepsini birden taşıyan yapım yok. Bir temayı kaldırmayı dene.'
+                : 'Burada gösterecek yapım bulunamadı.';
             return;
         }
-        const shown = recs.slice(0, 30);
-        const notInList = shown.filter(r => !isInMyList(r.kind, r)).length;
-        statusEl.textContent = `${lead}: ${shown.length} yapım, ${notInList} tanesi listende yok.`;
-        listEl.innerHTML = shown.map(r => renderRecCard(r, null)).join('');
+        const shown = recs.slice(0, st.limit);
+        const notInList = recs.filter(r => !isInMyList(r.kind, r)).length;
+        statusEl.textContent = `${lead}: ${recs.length} yapım, ${notInList} tanesi listende yok.`;
+        listEl.innerHTML = shown.map(r => renderRecCard(r, null, { poster: true, matchHtml: themeMatchHtml(st, r) })).join('')
+            + (recs.length > shown.length
+                ? `<button type="button" class="btn btn-secondary theme-more" data-theme-more>Daha fazla göster (${recs.length - shown.length} yapım daha)</button>`
+                : '');
     } catch (err) {
         if (token === st.token) statusEl.textContent = err.message;
     }
@@ -8299,7 +8410,8 @@ async function showSimilarFor(kind, id) {
     const listEl = document.getElementById('recsModalList');
     titleEl.textContent = `"${item.name}" gibi: sırada ne var?`;
     listEl.innerHTML = '';
-    themeExplorer = { kind, itemId: item.id, name: item.name, tmdbId: null, themes: [], active: 'similar', typeFilter: 'all', token: 0 };
+    themeExplorer = { kind, itemId: item.id, name: item.name, tmdbId: null, themes: [], mode: 'similar', selected: [],
+        typeFilter: 'all', limit: THEME_PAGE, token: 0, matches: null };
     renderThemeChips();
     recsModal.classList.add('active');
 
@@ -8317,9 +8429,10 @@ async function showSimilarFor(kind, id) {
             return;
         }
         st.tmdbId = tmdbId;
-        // Temalar gelmese de benzerler gösterilir
+        // Temalar gelmezse yalnızca benzerler gösterilir
         st.themes = await fetchThemes(kind, tmdbId).catch(() => []);
         if (themeExplorer !== st) return;
+        if (st.themes.length) st.mode = 'best';
         await renderThemeResults();
     } catch (err) {
         statusEl.textContent = err.message;
@@ -8463,15 +8576,33 @@ function setupRecommendations() {
 
         const themeBtn = target.closest('[data-theme-id]');
         if (themeBtn && themeExplorer) {
+            const st = themeExplorer;
             const raw = themeBtn.getAttribute('data-theme-id');
-            themeExplorer.active = raw === 'similar' ? 'similar' : Number(raw);
+            if (raw === 'best' || raw === 'similar') {
+                st.mode = raw;
+                st.selected = [];
+            } else {
+                const id = Number(raw);
+                st.selected = st.selected.includes(id) ? st.selected.filter(x => x !== id) : [...st.selected, id];
+                st.mode = st.selected.length ? 'themes' : 'best';
+            }
+            st.limit = THEME_PAGE;
             renderThemeResults();
             return;
         }
         const themeKindBtn = target.closest('[data-theme-kind]');
         if (themeKindBtn && themeExplorer) {
             themeExplorer.typeFilter = themeKindBtn.getAttribute('data-theme-kind');
+            themeExplorer.limit = THEME_PAGE;
             renderThemeResults();
+            return;
+        }
+        if (target.closest('[data-theme-more]') && themeExplorer) {
+            const listEl = document.getElementById('recsModalList');
+            const scroller = listEl.closest('.modal-content');
+            const top = scroller ? scroller.scrollTop : 0;
+            themeExplorer.limit += THEME_PAGE;
+            renderThemeResults().then(() => { if (scroller) scroller.scrollTop = top; });
             return;
         }
 
@@ -8479,15 +8610,15 @@ function setupRecommendations() {
         if (addBtn) {
             const rec = recsIndex.get(addBtn.getAttribute('data-rec-add'));
             if (!rec) return;
-            // Tema üzerinden ekleniyorsa tema adı etiket olarak önerilir
-            const fromTheme = addBtn.closest('#recsModalList') && themeExplorer && themeExplorer.active !== 'similar'
-                ? themeExplorer.themes.find(t => String(t.id) === String(themeExplorer.active))
-                : null;
+            // Tema seçiliyken ekleniyorsa tema adları etiket olarak önerilir
+            const fromThemes = addBtn.closest('#recsModalList') && themeExplorer && themeExplorer.mode === 'themes'
+                ? themeExplorer.themes.filter(t => themeExplorer.selected.includes(t.id)).map(t => t.label.toLowerCase())
+                : [];
             closeModal(recsModal);
             if (rec.kind === 'series') addSeries(rec.title); else addMovie(rec.title);
-            if (fromTheme) {
+            if (fromThemes.length) {
                 const prefix = rec.kind === 'series' ? 'series' : 'movie';
-                setTagsInContainer(prefix + 'TagsContainer', prefix + 'TagsInput', [fromTheme.label.toLowerCase()]);
+                setTagsInContainer(prefix + 'TagsContainer', prefix + 'TagsInput', fromThemes);
             }
             // Ekleme penceresini TMDB bilgileriyle otomatik doldur
             applyAutoFillResult(rec.kind, { source: 'tmdb', id: rec.id, title: rec.title });

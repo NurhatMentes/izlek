@@ -2485,7 +2485,7 @@ function renderSeriesCard(series, options = {}) {
                     ${series.notes ? `<p class="my-note">${esc(series.notes)}</p>` : ''}
                     ${renderDescription('series', series)}
                 </div>
-                ${nextEpisodeHtml}
+                ${detail ? nextEpisodeHtml : ''}
                 ${detail && !next && status === 'completed' ? `
                 <div class="next-episode">
                     <span><i class="fas fa-circle-check mr-1 text-emerald-500"></i>Bu diziyi bitirdin</span>

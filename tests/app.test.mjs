@@ -472,8 +472,9 @@ test('sezonu bitir / geri al: toplu işaretleme ve tek tıkla geri alma', () => 
     const doc = w.document;
     const watched = () => JSON.parse(JSON.stringify(w.eval('seriesData[0].seasons.map(s => s.watchedEpisodes)')));
 
-    // Sıradaki bölüm satırındaki "Sezonu bitir" 1. sezonu tamamlar
-    doc.querySelector('.next-episode .complete-season').click();
+    // Detaydaki sıradaki bölüm satırında "Sezonu bitir" 1. sezonu tamamlar
+    w.openCardDetail('series', 1);
+    doc.querySelector('#cardDetailBody .next-episode .complete-season').click();
     assert.deepEqual(watched(), [6, 0]);
     const log = JSON.parse(w.localStorage.getItem('watchLog'));
     assert.equal(log[0].n, 4, 'günlüğe 4 bölüm yazılır');
@@ -486,11 +487,10 @@ test('sezonu bitir / geri al: toplu işaretleme ve tek tıkla geri alma', () => 
     assert.deepEqual(watched(), [2, 0]);
 
     // Sıradaki satırındaki geri alma düğmesi son bölümü düşer
-    doc.querySelector('.next-episode .undo-episode').click();
+    doc.querySelector('#cardDetailBody .next-episode .undo-episode').click();
     assert.deepEqual(watched(), [1, 0]);
 
     // Sezon panelindeki "sıfırla"
-    w.openCardDetail('series', 1);
     doc.querySelector('#cardDetailBody .season-item .reset-season').click();
     assert.deepEqual(watched(), [0, 0]);
     assert.equal(w.eval('seriesData[0].seasons[0].lastWatchedAt'), null);
@@ -1218,7 +1218,7 @@ test('kart: biten dizi rozetli ve renkli, ayrıntılar yalnızca detayda, poster
     assert.ok(!going.classList.contains('is-completed') && !going.querySelector('.finished-ribbon'));
     assert.ok(!done.textContent.includes('Bu diziyi bitirdin'), 'ana sayfada "Bu diziyi bitirdin" yok');
     assert.ok(!done.querySelector('.seasons-container') && !done.querySelector('.start-rewatch'), 'sezon listesi ve baştan izle yalnızca detayda');
-    assert.ok(going.querySelector('.next-episode .increase-episode'), 'sıradaki bölüm kutusu listede kalır');
+    assert.ok(!going.querySelector('.next-episode'), 'sıradaki bölüm kutusu ana kartta yok');
 
     // Fragman düğmesi yalnızca simge; eylem düğmeleri aynı satırda
     const actions = done.querySelector('.card-actions');
@@ -1229,6 +1229,8 @@ test('kart: biten dizi rozetli ve renkli, ayrıntılar yalnızca detayda, poster
     const body = doc.getElementById('cardDetailBody');
     assert.ok(body.querySelector('.seasons-container'), 'detayda sezonlar var');
     assert.ok(body.textContent.includes('Bu diziyi bitirdin') && body.querySelector('.start-rewatch'));
+    w.openCardDetail('series', 2);
+    assert.ok(doc.querySelector('#cardDetailBody .next-episode .increase-episode'), 'sıradaki bölüm kutusu detayda');
     assert.ok(!body.querySelector('.poster-wrapper[data-open-card]'), 'detayda poster tekrar detay açmaz');
     w.close();
 });

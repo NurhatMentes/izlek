@@ -3586,14 +3586,17 @@ body[data-accent="kiraz"].dark-theme {
 .poster-wrapper.is-clickable:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 
 /* Biten dizi: farklı renkli kart ve rozet */
-.series-card.is-completed {
+.series-card.is-completed,
+.movie-card.is-completed {
     background: linear-gradient(180deg, color-mix(in srgb, #10b981 14%, #fff), color-mix(in srgb, #10b981 5%, #fff));
     border-color: color-mix(in srgb, #10b981 55%, transparent);
 }
-.dark-theme .series-card.is-completed {
+.dark-theme .series-card.is-completed,
+.dark-theme .movie-card.is-completed {
     background: linear-gradient(180deg, color-mix(in srgb, #10b981 20%, var(--surface)), color-mix(in srgb, #10b981 8%, var(--surface)));
 }
-.series-card.is-completed:hover { border-color: #10b981; }
+.series-card.is-completed:hover,
+.movie-card.is-completed:hover { border-color: #10b981; }
 .finished-ribbon {
     position: absolute;
     top: 12px;

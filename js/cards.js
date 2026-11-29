@@ -248,7 +248,8 @@ function renderSeriesCard(series, options = {}) {
 }
 
 // Tam kart: liste, sabitlenenler penceresi ve detay penceresi aynı şablonu kullanır
-function renderMovieCard(movie) {
+function renderMovieCard(movie, options = {}) {
+        const detail = !!options.detail;
         const selectKey = 'movie:' + String(movie.id);
         const isSelected = selectedBulkKeys.has(selectKey);
         const categoryBadges = renderCategoryBadges(movie.categories);
@@ -257,11 +258,12 @@ function renderMovieCard(movie) {
         const statusText = movie.watched ? 'İzlendi' : 'İzlenecek';
 
         return `
-            <div class="movie-card card p-6 relative masonry-item${isSelected ? ' bulk-selected' : ''}${movie.pinned ? ' is-pinned' : ''}">
+            <div class="movie-card card p-6 relative masonry-item${isSelected ? ' bulk-selected' : ''}${movie.pinned ? ' is-pinned' : ''}${movie.watched ? ' is-completed' : ''}">
                 <label class="bulk-select-control" aria-label="Seç">
                     <input type="checkbox" class="bulk-select-checkbox" data-select-key="${esc(selectKey)}" ${isSelected ? 'checked' : ''}>
                 </label>
-                ${renderPoster(movie, statusClass, statusText, { hoverTrailer: true })}
+                ${movie.watched ? '<span class="finished-ribbon" title="Bu filmi izledin"><i class="fas fa-trophy"></i> İzlendi</span>' : ''}
+                ${renderPoster(movie, statusClass, statusText, detail ? { hoverTrailer: true } : { hoverTrailer: true, openCard: movie.id })}
                 <div class="mb-4">
                     <h3 class="text-xl card-title mb-2">${esc(movie.name)}${renderYearBadge(movie.releaseDate)}</h3>
                     <div class="card-actions">
@@ -292,6 +294,7 @@ function renderMovieCard(movie) {
                     ${renderDescription('movie', movie)}
                 </div>
 
+                ${detail ? `
                 ${categoryBadges ? `<div class="mb-3">${categoryBadges}</div>` : ''}
                 ${tags ? `<div class="mb-3">${tags}</div>` : ''}
                 ${movie.releaseDate ? renderReleaseBadge(movie.releaseDate) : ''}
@@ -308,6 +311,7 @@ function renderMovieCard(movie) {
                 ${movie.updatedAt ? `<div class="text-sm text-gray-600 dark:text-gray-300">
                     <i class="fas fa-clock mr-1"></i> ${esc(formatDate(movie.updatedAt))}
                 </div>` : ''}
+                ` : ''}
             </div>
         `;
 }
@@ -422,7 +426,7 @@ function renderCardDetail() {
         closeCardDetail();
         return;
     }
-    body.innerHTML = cardDetail.kind === 'series' ? renderSeriesCard(item, { detail: true }) : renderMovieCard(item);
+    body.innerHTML = cardDetail.kind === 'series' ? renderSeriesCard(item, { detail: true }) : renderMovieCard(item, { detail: true });
     if (typeof updateCardDetailNav === 'function') updateCardDetailNav();
 }
 

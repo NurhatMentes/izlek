@@ -701,7 +701,9 @@ test('tekrar izleme: diziyi baştan başlatır, filmi tekrar işaretler, günlü
     assert.equal(w.eval('seriesData[0].seasons[0].watchedEpisodes'), 4);
     assert.equal(w.eval('seriesData[0].rewatchCount'), 0);
 
-    doc.querySelector('.movie-card .movie-rewatch').click();
+    w.openCardDetail('movie', 2);
+    doc.querySelector('#cardDetailBody .movie-card .movie-rewatch').click();
+    w.closeCardDetail();
     assert.equal(w.eval('moviesData[0].rewatchCount'), 1);
     const log = JSON.parse(w.localStorage.getItem('watchLog'));
     assert.deepEqual([log.length, log[0].k, log[0].n, log[0].m], [1, 'movie', 1, 100]);
@@ -811,7 +813,8 @@ test('nerede izlenir: TMDB sağlayıcıları ayrıştırılır ve kartta göster
     const result = JSON.parse(JSON.stringify(await w.fillItem('movie', w.eval('moviesData[0]'), {})));
     assert.ok(result.filled.includes('nerede izlenir'));
     w.eval('refreshAll()');
-    const row = w.document.querySelector('.movie-card .providers-row');
+    w.openCardDetail('movie', 1);
+    const row = w.document.querySelector('#cardDetailBody .movie-card .providers-row');
     assert.ok(row, 'kartta sağlayıcı satırı olmalı');
     const text = row.textContent.replace(/\s+/g, ' ');
     assert.ok(text.includes('Abonelikte') && text.includes('Netflix') && text.includes('Kiralık') && text.includes('Apple TV+'));
@@ -1401,5 +1404,24 @@ test('sonra izle kuyruğu senkronu: daha yeni olan cihazın kuyruğu alınır, e
     assert.deepEqual(JSON.parse(JSON.stringify(w.getQueue().map(r => r.title))), ['Uzak', 'Yerel']);
     assert.equal(Number(w.localStorage.getItem('watchQueueAt')), localAt + 1000);
     assert.ok(w.document.querySelector('#queueList').textContent.includes('Uzak'));
+    w.close();
+});
+
+test('film kartı: izlenen film renkli ve rozetli, ayrıntılar yalnızca detayda, poster detayı açar', () => {
+    const w = loadApp({ moviesData: [
+        { id: 1, name: 'İzlenen Film', watched: true, categories: [], tags: ['etiket'], imageUrl: 'https://example.com/p.jpg', releaseDate: '2014-11-07', createdAt: '2024-01-01T00:00:00Z' },
+        { id: 2, name: 'Bekleyen Film', watched: false, categories: [], createdAt: '2024-01-01T00:00:00Z' }] });
+    const doc = w.document;
+    const cards = Array.from(doc.querySelectorAll('#moviesList .movie-card'));
+    const done = cards.find(c => c.textContent.includes('İzlenen Film'));
+    const todo = cards.find(c => c.textContent.includes('Bekleyen Film'));
+    assert.ok(done.classList.contains('is-completed') && done.querySelector('.finished-ribbon'));
+    assert.ok(!todo.classList.contains('is-completed') && !todo.querySelector('.finished-ribbon'));
+    assert.ok(!done.querySelector('.movie-rewatch') && !done.querySelector('.watched-indicator') && !done.querySelector('.tag-badge, .tag'), 'ayrıntılar ana kartta yok');
+    done.querySelector('.poster-wrapper').click();
+    const body = doc.getElementById('cardDetailBody');
+    assert.ok(body.querySelector('.movie-rewatch') && body.querySelector('.watched-indicator'), 'detayda tekrar izledim ve durum var');
+    assert.ok(!body.querySelector('.poster-wrapper[data-open-card]'));
+    assert.equal(doc.getElementById('cardDetailPos').textContent.split(' / ')[1], '2', 'detayda filmler arasında gezilir');
     w.close();
 });

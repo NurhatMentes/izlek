@@ -1,9 +1,9 @@
 // İzleme Takip - service worker (çevrimdışı çalışma)
-const CACHE = 'izleme-takip-20261129-8';
+const CACHE = 'izleme-takip-20261129-9';
 // Posterler ayrı bir önbellekte tutulur: uygulama sürümü değişince silinmez
 const IMG_CACHE = 'izleme-takip-posters-v1';
 const IMG_CACHE_MAX = 800; // en çok bu kadar görsel saklanır (eskiler silinir)
-const APP_SHELL = ['./', './index.html', './css/styles.css?v=20261129-8', './css/tailwind.css?v=20261129-8', './js/core.js?v=20261129-8', './js/upcoming.js?v=20261129-8', './js/cards.js?v=20261129-8', './js/forms.js?v=20261129-8', './js/autofill.js?v=20261129-8', './js/tracking.js?v=20261129-8', './js/sync.js?v=20261129-8', './js/recommendations.js?v=20261129-8', './js/sorting.js?v=20261129-8', './js/extras.js?v=20261129-8', './js/main.js?v=20261129-8', './manifest.webmanifest', './icon.svg'];
+const APP_SHELL = ['./', './index.html', './css/styles.css?v=20261129-9', './css/tailwind.css?v=20261129-9', './js/core.js?v=20261129-9', './js/upcoming.js?v=20261129-9', './js/cards.js?v=20261129-9', './js/forms.js?v=20261129-9', './js/autofill.js?v=20261129-9', './js/tracking.js?v=20261129-9', './js/sync.js?v=20261129-9', './js/recommendations.js?v=20261129-9', './js/sorting.js?v=20261129-9', './js/extras.js?v=20261129-9', './js/main.js?v=20261129-9', './manifest.webmanifest', './icon.svg'];
 const CDN_HOSTS = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 // CORS izni vermediği anlaşılan görsel sunucuları (bu oturum boyunca tekrar denenmez)
 const noCorsHosts = new Set();

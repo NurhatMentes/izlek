@@ -30,13 +30,43 @@ function renderReleaseBadge(releaseDate) {
     </div>`;
 }
 
+// Çıkışa kalan süre: dizide yeni sezon da sayılır (en yakın gelecek tarih)
+function getCountdownTarget(item, kind) {
+    const candidates = [];
+    if (item.releaseDate) candidates.push({ date: item.releaseDate, label: '' });
+    if (kind === 'series') {
+        (item.seasons || []).forEach(s => { if (s.releaseDate) candidates.push({ date: s.releaseDate, label: 'S' + s.season }); });
+        const coming = typeof getSeasonCheckState === 'function' ? getSeasonCheckState(item).upcoming : null;
+        if (coming && coming.releaseDate) candidates.push({ date: coming.releaseDate, label: 'S' + coming.season });
+    }
+    return candidates
+        .map(c => ({ ...c, days: getDaysUntilRelease(c.date) }))
+        .filter(c => c.days !== null && c.days >= 0)
+        .sort((a, b) => a.days - b.days)[0] || null;
+}
+
+function renderPosterCountdown(target) {
+    if (!target) return '';
+    const { days } = target;
+    let text;
+    if (days === 0) text = 'Bugün çıkıyor';
+    else if (days === 1) text = 'Yarın çıkıyor';
+    else if (days < 60) text = `${days} gün kaldı`;
+    else if (days < 365) text = `${Math.round(days / 30)} ay kaldı`;
+    else text = `${Math.floor(days / 365)} yıl ${Math.round((days % 365) / 30)} ay kaldı`.replace(' 0 ay', '');
+    const tone = days <= 7 ? ' is-soon' : days <= 30 ? ' is-near' : '';
+    const label = target.label ? `<strong>${esc(target.label)}</strong> · ` : '';
+    return `<span class="poster-countdown${tone}" title="${esc(formatReleaseDate(target.date))}"><i class="fas fa-hourglass-half"></i> ${label}${esc(text)}</span>`;
+}
+
 function renderPoster(item, badgeClass, badgeText, options = {}) {
+    const countdown = renderPosterCountdown(options.countdown || null);
     const imageUrl = safeUrl(item.imageUrl);
     if (!imageUrl) {
         const noPosterOpen = options.openCard != null
             ? ` data-open-card="${esc(options.openCard)}" role="button" tabindex="0" aria-label="${esc(item.name)} detayını aç"`
             : '';
-        return `<div class="mb-4 ${posterAspect === 'original' ? 'aspect-[2/3]' : posterAspect} poster-wrapper${noPosterOpen ? ' is-clickable' : ''} flex items-center justify-center bg-slate-200 dark:bg-slate-700"${noPosterOpen}><i class="fa-solid fa-image text-slate-500 dark:text-slate-300 text-3xl"></i></div>`;
+        return `<div class="mb-4 ${posterAspect === 'original' ? 'aspect-[2/3]' : posterAspect} poster-wrapper${noPosterOpen ? ' is-clickable' : ''} flex items-center justify-center bg-slate-200 dark:bg-slate-700"${noPosterOpen}><i class="fa-solid fa-image text-slate-500 dark:text-slate-300 text-3xl"></i>${countdown}</div>`;
     }
     const aspectClass = posterAspect === 'original' ? 'poster-original' : posterAspect;
     // Fragmanı olan posterlerde imleç bir süre beklerse önizleme oynar (hoverTrailer)
@@ -52,6 +82,7 @@ function renderPoster(item, badgeClass, badgeText, options = {}) {
         <span class="poster-badge status-badge ${badgeClass}">${esc(badgeText)}</span>
         <img src="${esc(imageUrl)}" alt="${esc(item.name)}" class="w-full h-full object-cover" loading="lazy" onerror="handleImageError(this)">
         <div class="poster-overlay"></div>
+        ${countdown}
         <div class="poster-info"><span class="title">${esc(item.name)}</span>${item.imdbRating ? `<span class="meta"><i class="fas fa-star text-yellow-400"></i> ${esc(item.imdbRating)}</span>` : ''}</div>
     </div>`;
 }
@@ -176,7 +207,7 @@ function renderSeriesCard(series, options = {}) {
                     <input type="checkbox" class="bulk-select-checkbox" data-select-key="${esc(selectKey)}" ${isSelected ? 'checked' : ''}>
                 </label>
                 ${status === 'completed' ? '<span class="finished-ribbon" title="Bu diziyi bitirdin"><i class="fas fa-trophy"></i> Bitti</span>' : ''}
-                ${renderPoster(series, status, getStatusText(status), detail ? {} : { openCard: series.id })}
+                ${renderPoster(series, status, getStatusText(status), { countdown: getCountdownTarget(series, 'series'), ...(detail ? {} : { openCard: series.id }) })}
                 <div class="mb-4">
                     <h3 class="text-xl card-title mb-2">${esc(series.name)}${renderYearBadge(series.releaseDate)}</h3>
                     <div class="card-actions">
@@ -263,7 +294,7 @@ function renderMovieCard(movie, options = {}) {
                     <input type="checkbox" class="bulk-select-checkbox" data-select-key="${esc(selectKey)}" ${isSelected ? 'checked' : ''}>
                 </label>
                 ${movie.watched ? '<span class="finished-ribbon" title="Bu filmi izledin"><i class="fas fa-trophy"></i> İzlendi</span>' : ''}
-                ${renderPoster(movie, statusClass, statusText, detail ? { hoverTrailer: true } : { hoverTrailer: true, openCard: movie.id })}
+                ${renderPoster(movie, statusClass, statusText, { hoverTrailer: true, countdown: getCountdownTarget(movie, 'movie'), ...(detail ? {} : { openCard: movie.id }) })}
                 <div class="mb-4">
                     <h3 class="text-xl card-title mb-2">${esc(movie.name)}${renderYearBadge(movie.releaseDate)}</h3>
                     <div class="card-actions">

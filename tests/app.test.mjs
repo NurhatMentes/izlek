@@ -1425,3 +1425,21 @@ test('film kartı: izlenen film renkli ve rozetli, ayrıntılar yalnızca detayd
     assert.equal(doc.getElementById('cardDetailPos').textContent.split(' / ')[1], '2', 'detayda filmler arasında gezilir');
     w.close();
 });
+
+test('poster: çıkışa kalan süre rozeti (film tarihi ve dizinin gelecek sezonu)', () => {
+    const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+    const w = loadApp({
+        moviesData: [{ id: 1, name: 'Yakında Film', categories: [], imageUrl: 'https://example.com/a.jpg', releaseDate: day(12) },
+            { id: 2, name: 'Eski Film', categories: [], imageUrl: 'https://example.com/b.jpg', releaseDate: '2010-01-01' }],
+        seriesData: [{ id: 3, name: 'Süren', categories: [], imageUrl: 'https://example.com/c.jpg', releaseDate: '2019-01-01',
+            seasons: [{ season: 1, totalEpisodes: 8, watchedEpisodes: 8 }],
+            seasonCheck: { at: new Date().toISOString(), available: [], upcoming: { season: 2, totalEpisodes: 0, releaseDate: day(3) } } }]
+    });
+    const doc = w.document;
+    const movie = name => Array.from(doc.querySelectorAll('#moviesList .movie-card')).find(c => c.textContent.includes(name));
+    assert.ok(movie('Yakında Film').querySelector('.poster-wrapper .poster-countdown').textContent.includes('12 gün kaldı'));
+    assert.ok(!movie('Eski Film').querySelector('.poster-countdown'), 'çıkmış yapımda rozet yok');
+    const badge = doc.querySelector('#seriesList .series-card .poster-countdown');
+    assert.ok(badge.textContent.includes('S2') && badge.textContent.includes('3 gün kaldı') && badge.classList.contains('is-soon'));
+    w.close();
+});

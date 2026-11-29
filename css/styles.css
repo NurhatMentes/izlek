@@ -3715,3 +3715,29 @@ body[data-accent="kiraz"].dark-theme {
 .masonry.masonry-flow.is-compact { gap: 0.75rem; }
 .masonry-flow > .masonry-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
 @media (max-width: 640px) { .masonry.masonry-flow.is-compact { gap: 10px; } }
+
+/* Posterin üstünde çıkışa kalan süre */
+.poster-countdown {
+    position: absolute;
+    left: 10px;
+    bottom: 44px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: calc(100% - 20px);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #fff;
+    background: color-mix(in srgb, var(--primary) 82%, #000);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(6px);
+    white-space: nowrap;
+}
+.poster-countdown strong { font-weight: 800; }
+.poster-countdown.is-near { background: linear-gradient(135deg, #f59e0b, #d97706); }
+.poster-countdown.is-soon { background: linear-gradient(135deg, #ef4444, #db2777); }
+.poster-wrapper.is-previewing .poster-countdown { display: none; }
+.is-compact .poster-countdown { font-size: 0.68rem; padding: 3px 8px; bottom: 38px; }

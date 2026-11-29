@@ -18,6 +18,7 @@ function addRecToList(rec, tags = []) {
 // Sonra izle kuyruğu
 // =====================================================================
 const QUEUE_KEY = 'watchQueue';
+const QUEUE_AT_KEY = 'watchQueueAt'; // son değişiklik zamanı (senkronda hangisi yeni, ona bakılır)
 const QUEUE_MAX = 200;
 
 function getQueue() {
@@ -25,7 +26,23 @@ function getQueue() {
     return Array.isArray(list) ? list.filter(r => r && r.id && (r.kind === 'series' || r.kind === 'movie') && r.title) : [];
 }
 
-function saveQueue(list) {
+function getQueueState() {
+    return { items: getQueue(), at: Number(localStorage.getItem(QUEUE_AT_KEY)) || 0 };
+}
+
+// Uzaktaki kuyruk daha yeniyse onu al; alındıysa true
+function applyRemoteQueue(remote) {
+    if (!remote || !Array.isArray(remote.items)) return false;
+    const local = getQueueState();
+    const remoteAt = Number(remote.at) || 0;
+    if (remoteAt <= local.at) return false;
+    const same = JSON.stringify(local.items.map(r => r.kind + ':' + r.id)) === JSON.stringify(remote.items.map(r => r && r.kind + ':' + r.id));
+    // Senkrondan gelen yazım tekrar gönderimi tetiklemesin
+    saveQueue(remote.items, { at: remoteAt, silent: true });
+    return !same;
+}
+
+function saveQueue(list, options = {}) {
     const clean = (Array.isArray(list) ? list : [])
         .filter(r => r && r.id && (r.kind === 'series' || r.kind === 'movie') && r.title)
         .slice(0, QUEUE_MAX)
@@ -34,7 +51,16 @@ function saveQueue(list) {
             poster: r.poster || '', overview: String(r.overview || '').slice(0, 600), vote: r.vote || null,
             addedAt: r.addedAt || new Date().toISOString()
         }));
-    try { localStorage.setItem(QUEUE_KEY, JSON.stringify(clean)); } catch (_) {}
+    const at = options.at || Date.now();
+    try {
+        if (options.silent) {
+            __origSetItem(QUEUE_AT_KEY, String(at));
+            __origSetItem(QUEUE_KEY, JSON.stringify(clean));
+        } else {
+            __origSetItem(QUEUE_AT_KEY, String(at));
+            localStorage.setItem(QUEUE_KEY, JSON.stringify(clean));
+        }
+    } catch (_) {}
 }
 
 function isQueued(rec) {
@@ -175,12 +201,47 @@ function clearListSentinel(kind) {
     if (old) old.remove();
 }
 
+// Masonry düzeninde sütun sayısı (CSS kırılımlarıyla aynı)
+function masonryColumnCount(kind, container) {
+    if (layoutMode !== 'masonry') return 1;
+    const view = kind === 'series' ? seriesView : moviesView;
+    const width = window.innerWidth || 1280;
+    if (view === '4') {
+        const inner = container.clientWidth || width;
+        return Math.max(2, Math.floor((inner + 16) / (215 + 16)));
+    }
+    let n = Number(view) || 3;
+    if (width <= 640) n = 1;
+    else if (width <= 1024) n = Math.min(n, 2);
+    return n;
+}
+
+// Kartları sütunlara soldan sağa sırayla dağıtır: sıralama satır satır okunur
+// (CSS sütunları önce ilk sütunu yukarıdan aşağı doldurur, sıra alt alta görünür)
+function appendCards(container, cards) {
+    const cols = Array.from(container.children).filter(el => el.classList.contains('masonry-col'));
+    if (!cols.length) {
+        container.insertAdjacentHTML('beforeend', cards.join(''));
+        return;
+    }
+    let index = Number(container.getAttribute('data-placed')) || 0;
+    const buckets = cols.map(() => []);
+    cards.forEach(html => { buckets[index % cols.length].push(html); index++; });
+    buckets.forEach((list, i) => { if (list.length) cols[i].insertAdjacentHTML('beforeend', list.join('')); });
+    container.setAttribute('data-placed', String(index));
+}
+
 function renderCardList(kind, container, items, renderFn) {
     clearListSentinel(kind);
     const canObserve = typeof window.IntersectionObserver === 'function';
     // Yeniden çizimde (bölüm işaretleme gibi) o ana kadar açılan kartlar korunur
     let shown = canObserve ? Math.min(items.length, Math.max(LIST_CHUNK, listShown[kind] || 0)) : items.length;
-    container.innerHTML = items.slice(0, shown).map(renderFn).join('');
+    const columns = masonryColumnCount(kind, container);
+    container.classList.toggle('masonry-flow', columns > 1);
+    container.setAttribute('data-columns', String(columns));
+    container.setAttribute('data-placed', '0');
+    container.innerHTML = columns > 1 ? '<div class="masonry-col"></div>'.repeat(columns) : '';
+    appendCards(container, items.slice(0, shown).map(renderFn));
     listShown[kind] = shown;
     if (shown >= items.length) return;
 
@@ -192,7 +253,7 @@ function renderCardList(kind, container, items, renderFn) {
     const observer = new IntersectionObserver(entries => {
         if (!entries.some(e => e.isIntersecting)) return;
         const next = items.slice(shown, shown + LIST_CHUNK);
-        container.insertAdjacentHTML('beforeend', next.map(renderFn).join(''));
+        appendCards(container, next.map(renderFn));
         shown += next.length;
         listShown[kind] = shown;
         if (shown >= items.length) clearListSentinel(kind);
@@ -626,7 +687,23 @@ function downloadYearSummaryImage() {
 }
 
 // =====================================================================
+// Pencere genişliği sütun sayısını değiştirirse listeler yeniden dağıtılır
+function setupMasonryResize() {
+    let timer = null;
+    window.addEventListener('resize', () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+            const check = (kind, el, render) => {
+                if (el && Number(el.getAttribute('data-columns') || 1) !== masonryColumnCount(kind, el)) render();
+            };
+            check('series', seriesList, renderSeriesList);
+            check('movies', moviesList, renderMoviesList);
+        }, 150);
+    });
+}
+
 function setupExtras() {
+    setupMasonryResize();
     setupCardDetailNav();
     setupQueue();
     setupSeasonScan();

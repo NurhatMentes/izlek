@@ -1352,8 +1352,13 @@ test('durum sayıları ve bitmeye en yakın sıralaması', () => {
     assert.equal(count('completed'), '1');
     doc.getElementById('seriesSortSelect').value = 'near-end';
     doc.getElementById('seriesSortSelect').dispatchEvent(new w.Event('change'));
-    const order = Array.from(doc.querySelectorAll('#seriesList .card-title')).map(e => e.textContent.trim().split(' (')[0]);
+    // Masonry sütunlarında okuma sırası: satır satır, soldan sağa
+    const cols = Array.from(doc.querySelectorAll('#seriesList > .masonry-col')).map(c => Array.from(c.querySelectorAll('.card-title')));
+    assert.ok(cols.length > 1, 'kartlar sütunlara dağıtılır');
+    const order = [];
+    for (let row = 0; order.length < 4; row++) cols.forEach(c => { if (c[row]) order.push(c[row].textContent.trim().split(' (')[0]); });
     assert.deepEqual(order, ['Az kaldı', 'Çok kaldı', 'Başlanmadı', 'Bitti']);
+    assert.ok(cols[0][0].textContent.includes('Az kaldı') && cols[1][0].textContent.includes('Çok kaldı'), 'ilk iki kart yan yana');
     w.close();
 });
 
@@ -1377,4 +1382,24 @@ test('büyük liste: kartlar parça parça çizilir, kaydırınca devamı gelir'
     assert.equal(doc.querySelectorAll('#seriesList .series-card').length, 80);
     assert.ok(!doc.querySelector('.list-sentinel[data-list="series"]'));
     window.close();
+});
+
+test('sonra izle kuyruğu senkronu: daha yeni olan cihazın kuyruğu alınır, eski olan ezmez', () => {
+    const w = loadApp({});
+    w.toggleQueue({ kind: 'movie', id: 1, title: 'Yerel' });
+    const localAt = Number(w.localStorage.getItem('watchQueueAt'));
+    assert.ok(localAt > 0);
+    const state = JSON.parse(JSON.stringify(w.getSyncState()));
+    assert.deepEqual(state.queue.items.map(r => r.title), ['Yerel'], 'kuyruk senkron verisinde');
+
+    // Eski tarihli uzak kuyruk yereli ezmez
+    w.mergeIncomingData({ series: [], movies: [], categories: [], tags: [], queue: { at: localAt - 1000, items: [{ kind: 'movie', id: 2, title: 'Eski' }] } });
+    assert.deepEqual(JSON.parse(JSON.stringify(w.getQueue().map(r => r.title))), ['Yerel']);
+
+    // Daha yeni uzak kuyruk alınır ve ekranda görünür
+    w.mergeIncomingData({ series: [], movies: [], categories: [], tags: [], queue: { at: localAt + 1000, items: [{ kind: 'series', id: 3, title: 'Uzak' }, { kind: 'movie', id: 1, title: 'Yerel' }] } });
+    assert.deepEqual(JSON.parse(JSON.stringify(w.getQueue().map(r => r.title))), ['Uzak', 'Yerel']);
+    assert.equal(Number(w.localStorage.getItem('watchQueueAt')), localAt + 1000);
+    assert.ok(w.document.querySelector('#queueList').textContent.includes('Uzak'));
+    w.close();
 });

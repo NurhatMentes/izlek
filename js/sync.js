@@ -15,6 +15,8 @@ function mergeIncomingData(data) {
     const movies = mergeById(moviesData, normalizeMoviesList(data.movies), deletedItems.movies, remoteDeleted.movies);
     const categories = mergeById(categoriesData, normalizeCategoriesList(data.categories) || [], deletedItems.categories, remoteDeleted.categories);
     const tags = mergeById(tagsData, normalizeTagsData(data.tags), deletedItems.tags, remoteDeleted.tags);
+    // Sonra izle kuyruğu sıralı bir liste: en son değiştirilen cihazınki geçerli
+    const queueTaken = typeof applyRemoteQueue === 'function' ? applyRemoteQueue(data.queue) : false;
 
     seriesData = series.items;
     moviesData = movies.items;
@@ -28,6 +30,7 @@ function mergeIncomingData(data) {
     };
 
     const changed = canonicalData(getSyncState()) !== before;
+    if (queueTaken && !changed) refreshAll();
     if (changed) {
         // Uzak veriyi kaydederken tekrar gönderme tetiklenmesin
         __origSetItem('seriesData', JSON.stringify(seriesData));
@@ -41,7 +44,8 @@ function mergeIncomingData(data) {
 }
 
 function getSyncState() {
-    return { series: seriesData, movies: moviesData, categories: categoriesData, tags: tagsData, deleted: deletedItems };
+    return { series: seriesData, movies: moviesData, categories: categoriesData, tags: tagsData, deleted: deletedItems,
+        queue: typeof getQueueState === 'function' ? getQueueState() : null };
 }
 
 // Sıradan bağımsız karşılaştırma için kararlı metin
@@ -54,6 +58,7 @@ function canonicalData(state) {
         movies: byId(state.movies),
         categories: byId(state.categories),
         tags: byId(state.tags),
+        queue: ((state.queue && state.queue.items) || []).map(r => r.kind + ':' + r.id),
         deleted: ['series', 'movies', 'categories', 'tags'].reduce((acc, k) => { acc[k] = sortKeys(deleted[k]); return acc; }, {})
     });
 }
@@ -283,7 +288,8 @@ async function cloudSync({ silent = false } = {}) {
             movies: normalizeMoviesList(remote.movies),
             categories: normalizeCategoriesList(remote.categories) || [],
             tags: normalizeTagsData(remote.tags),
-            deleted: normalizeDeleted(remote.deleted)
+            deleted: normalizeDeleted(remote.deleted),
+            queue: remote.queue
         }) : null;
         if (remoteCanonical !== canonicalData(getSyncState())) {
             const id = getApiKey('gistId') || await findOrCreateGist();

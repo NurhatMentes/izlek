@@ -3705,3 +3705,9 @@ body[data-accent="kiraz"].dark-theme {
 .scan-when { font-size: 0.75rem; color: var(--primary); margin-top: 2px; }
 .scan-added { font-size: 0.8rem; font-weight: 700; color: #10b981; white-space: nowrap; }
 .season-scan-btn .fa-satellite-dish { color: #10b981; }
+
+/* Masonry: kartlar sütunlara soldan sağa sırayla dağıtılır (sıralama satır satır okunur) */
+.masonry.masonry-flow { column-count: auto; column-width: auto; display: flex; align-items: flex-start; gap: 1rem; }
+.masonry.masonry-flow.is-compact { gap: 0.75rem; }
+.masonry-flow > .masonry-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+@media (max-width: 640px) { .masonry.masonry-flow.is-compact { gap: 10px; } }

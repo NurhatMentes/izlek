@@ -6,7 +6,7 @@ let pushDebounceTimer = null;
 let peerPushDebounceTimer = null;
 let connectTimeoutTimer = null;
 // --- Genel yardımcılar ---
-const DATA_KEYS = ['seriesData', 'moviesData', 'categoriesData', 'tagsData', 'deletedItems'];
+const DATA_KEYS = ['seriesData', 'moviesData', 'categoriesData', 'tagsData', 'deletedItems', 'watchQueue'];
 const DEFAULT_CATEGORIES = [
     { id: 1, name: 'Aksiyon', color: '#ef4444' },
     { id: 2, name: 'Komedi', color: '#f59e0b' },
@@ -350,6 +350,7 @@ function getAllDataPayload() {
         categories: categoriesData,
         tags: tagsData,
         deleted: deletedItems,
+        queue: getQueueState(),
         dataVersion: 2,
         updatedAt: Date.now(),
         origin: window.location.origin
@@ -413,6 +414,7 @@ function handleSharedStorageUpdate(key, nextValue) {
     } else if (key === 'deletedItems') {
         deletedItems = normalizeDeleted(nextValue);
     }
+    // watchQueue: kuyruk doğrudan depodan okunur, yeniden çizim yeter
     refreshAll();
 }
 

@@ -312,7 +312,7 @@ let currentMoviesCategory = null;
 let currentTrailersFilter = 'all';
 let currentTrailersSort = 'alphabetical';
 let trailersSearchQuery = '';
-let seriesView = '3';
+let seriesView = ['1', '2', '3', '4'].includes(localStorage.getItem('seriesView')) ? localStorage.getItem('seriesView') : '3';
 // Görsel oranı: Tailwind aspect-ratio class
 let posterAspect = localStorage.getItem('posterAspect') || 'original';
 // Eski sürümde oran ayarı hiç uygulanmıyordu; kullanıcının alıştığı görünümü korumak için bir kez "Orijinal"e çek
@@ -482,7 +482,7 @@ window.addEventListener('storage', function(event) {
         handleSharedStorageUpdate(event.key, parsedValue);
     } catch (_) {}
 });
-let moviesView = '3';
+let moviesView = ['1', '2', '3', '4'].includes(localStorage.getItem('moviesView')) ? localStorage.getItem('moviesView') : '3';
 
 // Image loading error handling
 function handleImageError(img) {
@@ -864,6 +864,21 @@ function setupEventDelegation() {
         const pinBtn = target.closest('.pin-icon');
         if (pinBtn && (seriesCard || movieCard)) {
             togglePin(seriesCard ? 'series' : 'movie', pinBtn.getAttribute('data-id'));
+            return;
+        }
+
+        const descBtn = target.closest('.desc-toggle');
+        if (descBtn) {
+            const key = descBtn.getAttribute('data-desc-key');
+            const open = !openDescKeys.has(key);
+            if (open) openDescKeys.add(key); else openDescKeys.delete(key);
+            // Aynı kart hem listede hem büyütülmüş pencerede olabilir
+            document.querySelectorAll('.desc-toggle').forEach(btn => {
+                if (btn.getAttribute('data-desc-key') !== key) return;
+                btn.classList.toggle('is-open', open);
+                btn.setAttribute('aria-expanded', String(open));
+                btn.nextElementSibling.classList.toggle('show', open);
+            });
             return;
         }
 
@@ -2310,6 +2325,23 @@ function renderPoster(item, badgeClass, badgeText, options = {}) {
 }
 
 // Tam kart: liste, sabitlenenler penceresi ve detay penceresi aynı şablonu kullanır
+// Kartta açıklama kapalı gelir; düğmeyle aşağı doğru açılır
+const openDescKeys = new Set();
+function renderDescription(kind, item) {
+    if (!item.description) return '';
+    const key = kind + ':' + item.id;
+    const open = openDescKeys.has(key);
+    return `
+        <div class="desc-block">
+            <button type="button" class="desc-toggle${open ? ' is-open' : ''}" data-desc-key="${esc(key)}" aria-expanded="${open}">
+                <i class="fas fa-align-left"></i> Açıklama <i class="fas fa-chevron-down desc-chevron"></i>
+            </button>
+            <div class="desc-content${open ? ' show' : ''}">
+                <div class="desc-inner"><p class="text-sm text-gray-600 dark:text-gray-400 description-text">${esc(item.description)}</p></div>
+            </div>
+        </div>`;
+}
+
 function renderSeriesCard(series) {
         const selectKey = 'series:' + String(series.id);
         const isSelected = selectedBulkKeys.has(selectKey);
@@ -2446,7 +2478,7 @@ function renderSeriesCard(series) {
                         ${series.myRating != null ? `<span class="ml-2 text-pink-500" title="Benim puanım"><i class="fas fa-heart"></i> ${esc(series.myRating)}</span>` : ''}
                     </div>
                     ${series.notes ? `<p class="my-note">${esc(series.notes)}</p>` : ''}
-                    ${series.description ? `<p class="text-sm text-gray-600 dark:text-gray-400 mb-2 description-text">${esc(series.description)}</p>` : ''}
+                    ${renderDescription('series', series)}
                 </div>
                 ${nextEpisodeHtml}
                 ${!next && status === 'completed' ? `
@@ -2528,7 +2560,7 @@ function renderMovieCard(movie) {
                         ${movie.myRating != null ? `<span class="ml-2 text-pink-500" title="Benim puanım"><i class="fas fa-heart"></i> ${esc(movie.myRating)}</span>` : ''}
                     </div>
                     ${movie.notes ? `<p class="my-note">${esc(movie.notes)}</p>` : ''}
-                    ${movie.description ? `<p class="text-sm text-gray-600 dark:text-gray-400 mb-2 description-text">${esc(movie.description)}</p>` : ''}
+                    ${renderDescription('movie', movie)}
                 </div>
 
                 ${categoryBadges ? `<div class="mb-3">${categoryBadges}</div>` : ''}
@@ -2564,8 +2596,8 @@ function renderSeriesList() {
     seriesEmpty.classList.add('hidden');
 
     seriesList.className = layoutMode === 'masonry'
-        ? `masonry masonry-${seriesView}-col`
-        : `grid gap-6 grid-${seriesView}-col`;
+        ? `masonry masonry-${seriesView}-col${seriesView === '4' ? ' is-compact' : ''}`
+        : `grid ${seriesView === '4' ? 'gap-4 is-compact' : 'gap-6'} grid-${seriesView}-col`;
 
     renderPinnedRow('series', filteredSeriesData.filter(x => x.pinned));
     seriesList.innerHTML = filteredSeriesData.filter(x => !x.pinned).map(renderSeriesCard).join('');
@@ -2780,8 +2812,8 @@ function renderMoviesList() {
     moviesEmpty.classList.add('hidden');
 
     moviesList.className = layoutMode === 'masonry'
-        ? `masonry masonry-${moviesView}-col`
-        : `grid gap-6 grid-${moviesView}-col`;
+        ? `masonry masonry-${moviesView}-col${moviesView === '4' ? ' is-compact' : ''}`
+        : `grid ${moviesView === '4' ? 'gap-4 is-compact' : 'gap-6'} grid-${moviesView}-col`;
 
     renderPinnedRow('movies', filteredMoviesData.filter(x => x.pinned));
     moviesList.innerHTML = filteredMoviesData.filter(x => !x.pinned).map(renderMovieCard).join('');
@@ -5347,11 +5379,16 @@ document.querySelectorAll('#seriesContent .filter-button, #moviesContent .filter
 
 // View options
 document.querySelectorAll('.view-button').forEach(btn => {
+    const current = btn.closest('#seriesContent') ? seriesView : moviesView;
+    btn.classList.toggle('active', btn.getAttribute('data-view') === current);
+});
+document.querySelectorAll('.view-button').forEach(btn => {
     btn.addEventListener('click', function () {
         const view = this.getAttribute('data-view');
 
         if (this.closest('#seriesContent')) {
             seriesView = view;
+            localStorage.setItem('seriesView', view);
             document.querySelectorAll('#seriesContent .view-button').forEach(b => {
                 b.classList.remove('active');
             });
@@ -5359,6 +5396,7 @@ document.querySelectorAll('.view-button').forEach(btn => {
             renderSeriesList();
         } else {
             moviesView = view;
+            localStorage.setItem('moviesView', view);
             document.querySelectorAll('#moviesContent .view-button').forEach(b => {
                 b.classList.remove('active');
             });

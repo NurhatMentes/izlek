@@ -1181,3 +1181,21 @@ test('yeni sezon kontrolü: çıkan sezon karttan eklenir, gelecek sezonun tarih
     assert.ok(doc.querySelector('.series-card .season-check.is-upcoming'), 'gelecek sezon bilgisi kalır');
     w.close();
 });
+
+test('kart: açıklama düğmeyle açılır, küçük kart görünümü seçilip hatırlanır', () => {
+    const w = loadApp({ seriesData: [{ id: 1, name: 'Dizi', categories: [], description: 'Uzun açıklama',
+        seasons: [{ season: 1, totalEpisodes: 4, watchedEpisodes: 1 }], createdAt: '2024-01-01T00:00:00Z' }] });
+    const doc = w.document;
+    const content = () => doc.querySelector('.series-card .desc-content');
+    assert.ok(!content().classList.contains('show'), 'açıklama kapalı gelir');
+    doc.querySelector('.series-card .desc-toggle').click();
+    assert.ok(content().classList.contains('show'));
+    w.eval('refreshAll()');
+    assert.ok(content().classList.contains('show'), 'liste yeniden çizilince açık kalır');
+    assert.ok(content().textContent.includes('Uzun açıklama'));
+
+    doc.querySelector('#seriesContent .view-button[data-view="4"]').click();
+    assert.ok(doc.getElementById('seriesList').classList.contains('is-compact'));
+    assert.equal(w.localStorage.getItem('seriesView'), '4');
+    w.close();
+});

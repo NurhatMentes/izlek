@@ -3497,3 +3497,56 @@ body[data-accent="kiraz"].dark-theme {
     color: var(--primary);
     background: color-mix(in srgb, var(--primary) 14%, transparent);
 }
+
+/* Açıklama: düğmeyle aşağı doğru açılır */
+.desc-block { margin-bottom: 8px; }
+.desc-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+.desc-toggle:hover,
+.desc-toggle.is-open { color: var(--primary); border-color: var(--primary); }
+.desc-chevron { font-size: 0.65em; transition: transform 0.25s ease; }
+.desc-toggle.is-open .desc-chevron { transform: rotate(180deg); }
+.desc-content { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.28s ease; }
+.desc-content.show { grid-template-rows: 1fr; }
+.desc-inner { overflow: hidden; min-height: 0; }
+.desc-content.show .desc-inner { padding-top: 8px; }
+@media (prefers-reduced-motion: reduce) { .desc-content, .desc-chevron { transition: none; } }
+
+/* Küçük kartlar: geniş ekranda en az dört sütun */
+.grid-4-col { grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); }
+.masonry-4-col { column-width: 215px; column-count: auto; }
+.is-compact .series-card.card,
+.is-compact .movie-card.card { padding: 12px; }
+.is-compact .masonry-item { margin-bottom: 0.75rem; }
+.is-compact .poster-wrapper { margin-bottom: 10px; }
+.is-compact .series-card h3,
+.is-compact .movie-card h3 { font-size: 1rem; line-height: 1.25; }
+.is-compact .series-card .flex.justify-between.items-start,
+.is-compact .movie-card .flex.justify-between.items-start { flex-wrap: wrap; gap: 4px; }
+.is-compact .series-card,
+.is-compact .movie-card { font-size: 0.875rem; }
+.is-compact .next-episode { padding: 8px 10px; flex-wrap: wrap; gap: 6px; }
+.is-compact .season-item { padding: 10px; }
+.is-compact .btn-sm { padding: 5px 9px; font-size: 12px; }
+.is-compact .status-badge { font-size: 0.68rem; }
+@media (max-width: 640px) {
+    .grid-4-col { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .masonry-4-col { column-width: auto; column-count: 2; column-gap: 10px; }
+    .is-compact .series-card.card,
+    .is-compact .movie-card.card { padding: 10px; }
+}
+/* Küçük kartta sezon satırı dar: durum rozeti yerine yalnızca sayı görünür */
+.is-compact .season-header .status-badge { display: none; }
+.is-compact .season-header .font-medium { white-space: nowrap; }

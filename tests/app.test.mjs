@@ -1234,3 +1234,136 @@ test('kart: biten dizi rozetli ve renkli, ayrıntılar yalnızca detayda, poster
     assert.ok(!body.querySelector('.poster-wrapper[data-open-card]'), 'detayda poster tekrar detay açmaz');
     w.close();
 });
+
+test('detay penceresi: önceki/sonraki düğmeleri ve klavye okları listede gezdirir', () => {
+    const w = loadApp({ seriesData: ['A', 'B', 'C'].map((n, i) => ({ id: i + 1, name: n, categories: [],
+        seasons: [{ season: 1, totalEpisodes: 4, watchedEpisodes: 1 }], createdAt: '2024-01-0' + (i + 1) + 'T00:00:00Z' })) });
+    const doc = w.document;
+    doc.getElementById('seriesSortSelect').value = 'alphabetical';
+    doc.getElementById('seriesSortSelect').dispatchEvent(new w.Event('change'));
+    w.openCardDetail('series', 1);
+    const title = () => doc.querySelector('#cardDetailBody .card-title').textContent.trim();
+    assert.ok(title().startsWith('A'));
+    assert.equal(doc.getElementById('cardDetailPos').textContent, '1 / 3');
+    assert.ok(doc.getElementById('cardDetailPrev').disabled);
+    doc.getElementById('cardDetailNext').click();
+    assert.ok(title().startsWith('B'));
+    doc.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    assert.ok(title().startsWith('C'));
+    assert.ok(doc.getElementById('cardDetailNext').disabled);
+    doc.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    assert.ok(title().startsWith('B'));
+    w.close();
+});
+
+test('toplu yeni sezon kontrolü: tüm diziler taranır, bulunanlar listelenir ve eklenir', async () => {
+    const w = loadApp({ seriesData: [
+        { id: 1, name: 'Biten', categories: [], tmdbId: 11, tmdbType: 'tv', seasons: [{ season: 1, totalEpisodes: 8, watchedEpisodes: 8 }], createdAt: '2024-01-01T00:00:00Z' },
+        { id: 2, name: 'Aynı', categories: [], tmdbId: 12, tmdbType: 'tv', seasons: [{ season: 1, totalEpisodes: 8, watchedEpisodes: 2 }], createdAt: '2024-01-01T00:00:00Z' },
+        { id: 3, name: 'Bırakılan', categories: [], tmdbId: 13, tmdbType: 'tv', userStatus: 'dropped', seasons: [{ season: 1, totalEpisodes: 8, watchedEpisodes: 1 }], createdAt: '2024-01-01T00:00:00Z' }] });
+    w.localStorage.setItem('tmdbKey', 'test');
+    const asked = [];
+    w.fetch = async url => {
+        const u = new URL(url);
+        const m = /\/tv\/(\d+)$/.exec(u.pathname);
+        if (m) asked.push(m[1]);
+        const seasons = m && m[1] === '11'
+            ? [{ season_number: 1, episode_count: 8, air_date: '2020-01-01' }, { season_number: 2, episode_count: 6, air_date: '2022-01-01' }]
+            : [{ season_number: 1, episode_count: 8, air_date: '2020-01-01' }];
+        return { ok: true, status: 200, json: async () => (m ? { id: Number(m[1]), name: 'x', seasons } : { results: [] }) };
+    };
+    const doc = w.document;
+    doc.getElementById('openSeasonScan').click();
+    const scan = JSON.parse(JSON.stringify(await w.scanAllSeasons({})));
+    w.renderSeasonScanResults();
+    assert.deepEqual([...new Set(asked)].sort(), ['11', '12'], 'bırakılan dizi taranmaz');
+    assert.equal(scan.results.length, 1);
+    const rows = doc.querySelectorAll('#seasonScanResults .scan-row');
+    assert.equal(rows.length, 1);
+    assert.ok(rows[0].textContent.includes('Biten') && rows[0].textContent.includes('Sezon 2 çıkmış'));
+    rows[0].querySelector('.add-found-seasons').click();
+    assert.equal(w.eval('seriesData[0].seasons.length'), 2);
+    assert.ok(doc.querySelector('#seasonScanResults .scan-added'), 'eklenince "Eklendi" yazar');
+
+    // Haftalık otomatik: ayar kapatılabilir ve hatırlanır
+    const auto = doc.getElementById('seasonAutoScan');
+    assert.ok(auto.checked, 'varsayılan açık');
+    auto.checked = false;
+    auto.dispatchEvent(new w.Event('change'));
+    assert.equal(w.localStorage.getItem('seasonAutoScan'), 'off');
+    w.close();
+});
+
+test('sonra izle kuyruğu: önerilerden eklenir, sıralanır, Ne izlesem kuyruktan seçer, listeye eklenince düşer', () => {
+    const w = loadApp({});
+    const doc = w.document;
+    const recA = { kind: 'movie', id: 501, title: 'Kuyruk Filmi', year: '2014' };
+    const recB = { kind: 'series', id: 601, title: 'Kuyruk Dizisi', year: '2019' };
+    assert.equal(w.toggleQueue(recA), true);
+    w.toggleQueue(recB);
+    const titles = () => Array.from(doc.querySelectorAll('#queueList .queue-title')).map(e => e.textContent.trim().split(' (')[0]);
+    assert.deepEqual(titles(), ['Kuyruk Filmi', 'Kuyruk Dizisi']);
+    doc.querySelectorAll('#queueList .queue-item')[1].querySelector('[data-queue-move="-1"]').click();
+    assert.deepEqual(titles(), ['Kuyruk Dizisi', 'Kuyruk Filmi']);
+
+    doc.getElementById('pickKind').value = 'queue';
+    const picks = JSON.parse(JSON.stringify(w.pickCandidates().map(c => c.item.name))).sort();
+    assert.deepEqual(picks, ['Kuyruk Dizisi', 'Kuyruk Filmi']);
+
+    // Listeye eklenen yapım kuyruktan düşer
+    w.eval("moviesData.push(normalizeMovie({ id: 9, name: 'Kuyruk Filmi', categories: [] })); refreshAll();");
+    assert.deepEqual(titles(), ['Kuyruk Dizisi']);
+    doc.querySelector('#queueList [data-queue-remove]').click();
+    assert.ok(doc.querySelector('#queueList .queue-empty'));
+    w.close();
+});
+
+test('nerede kaldım notu: detayda yazılır, kartta görünür', () => {
+    const w = loadApp({ seriesData: [{ id: 1, name: 'Dizi', categories: [], seasons: [{ season: 1, totalEpisodes: 4, watchedEpisodes: 1 }], createdAt: '2024-01-01T00:00:00Z' }] });
+    const doc = w.document;
+    assert.ok(!doc.querySelector('#seriesList .where-note-chip'));
+    w.openCardDetail('series', 1);
+    const input = doc.querySelector('#cardDetailBody .where-note-input');
+    input.value = '3. bölümde, kilise sahnesi';
+    input.dispatchEvent(new w.Event('change', { bubbles: true }));
+    assert.equal(w.eval('seriesData[0].progressNote'), '3. bölümde, kilise sahnesi');
+    assert.ok(doc.querySelector('#seriesList .where-note-chip').textContent.includes('kilise sahnesi'));
+    w.close();
+});
+
+test('durum sayıları ve bitmeye en yakın sıralaması', () => {
+    const mk = (id, name, watched, total) => ({ id, name, categories: [], seasons: [{ season: 1, totalEpisodes: total, watchedEpisodes: watched }], createdAt: '2024-01-01T00:00:00Z' });
+    const w = loadApp({ seriesData: [mk(1, 'Çok kaldı', 1, 20), mk(2, 'Az kaldı', 9, 10), mk(3, 'Bitti', 5, 5), mk(4, 'Başlanmadı', 0, 3)] });
+    const doc = w.document;
+    const count = f => doc.querySelector(`#seriesContent .filter-button[data-filter="${f}"] .filter-count`).textContent;
+    assert.equal(count('all'), '4');
+    assert.equal(count('watching'), '2');
+    assert.equal(count('completed'), '1');
+    doc.getElementById('seriesSortSelect').value = 'near-end';
+    doc.getElementById('seriesSortSelect').dispatchEvent(new w.Event('change'));
+    const order = Array.from(doc.querySelectorAll('#seriesList .card-title')).map(e => e.textContent.trim().split(' (')[0]);
+    assert.deepEqual(order, ['Az kaldı', 'Çok kaldı', 'Başlanmadı', 'Bitti']);
+    w.close();
+});
+
+test('büyük liste: kartlar parça parça çizilir, kaydırınca devamı gelir', () => {
+    const window = createWindow();
+    let trigger = null;
+    window.IntersectionObserver = class { constructor(cb) { trigger = cb; } observe() {} disconnect() {} };
+    const many = Array.from({ length: 80 }, (_, i) => ({ id: i + 1, name: 'Dizi ' + (i + 1), categories: [],
+        seasons: [{ season: 1, totalEpisodes: 2, watchedEpisodes: 1 }], createdAt: '2024-01-01T00:00:00Z' }));
+    window.localStorage.setItem('seriesData', JSON.stringify(many));
+    runApp(window);
+    const doc = window.document;
+    assert.equal(doc.querySelectorAll('#seriesList .series-card').length, 36);
+    assert.ok(doc.querySelector('.list-sentinel[data-list="series"]'));
+    trigger([{ isIntersecting: true }]);
+    assert.equal(doc.querySelectorAll('#seriesList .series-card').length, 72);
+    // Yeniden çizimde açılmış kartlar korunur
+    window.eval('refreshAll()');
+    assert.equal(doc.querySelectorAll('#seriesList .series-card').length, 72);
+    trigger([{ isIntersecting: true }]);
+    assert.equal(doc.querySelectorAll('#seriesList .series-card').length, 80);
+    assert.ok(!doc.querySelector('.list-sentinel[data-list="series"]'));
+    window.close();
+});

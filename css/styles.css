@@ -3615,3 +3615,93 @@ body[data-accent="kiraz"].dark-theme {
 /* Eylem satırında düzenle/sil her zaman görünür (dokunmatikte üstüne gelme yok) */
 .card-actions .edit-icon,
 .card-actions .delete-icon { opacity: 1; }
+
+/* Detay penceresinde önceki / sonraki */
+.card-detail-head { gap: 10px; }
+.card-detail-nav { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.detail-nav-btn {
+    width: 34px; height: 34px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+}
+.detail-nav-btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+.detail-nav-btn:disabled { opacity: 0.35; cursor: default; }
+.detail-nav-pos { min-width: 54px; text-align: center; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+/* Durum düğmelerindeki sayılar */
+.filter-count {
+    display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px;
+    border-radius: 999px; font-size: 0.7rem; font-weight: 700; line-height: 18px; text-align: center;
+    background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+/* Kaydırdıkça yükleme göstergesi */
+.list-sentinel { display: flex; justify-content: center; padding: 24px 0; color: var(--text-muted); }
+
+/* Nerede kaldım */
+.where-note { display: block; margin: 4px 0 12px; }
+.where-note-label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 700; color: var(--primary); margin-bottom: 6px; }
+.where-note-input { width: 100%; resize: vertical; min-height: 56px; font-size: 0.875rem; }
+.where-note-chip {
+    display: flex; align-items: flex-start; gap: 6px; margin: 0 0 8px; padding: 6px 10px; border-radius: 10px;
+    font-size: 0.8rem; line-height: 1.35; color: var(--text);
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+    overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.where-note-chip i { color: var(--primary); margin-right: 4px; }
+
+/* Sonra izle kuyruğu */
+.queue-count {
+    margin-left: 10px; padding: 0 10px; border-radius: 999px; font-size: 0.9rem; line-height: 1.7;
+    background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary);
+}
+.queue-count:empty { display: none; }
+.queue-list { display: flex; flex-direction: column; gap: 8px; }
+.queue-empty { font-size: 0.875rem; color: var(--text-muted); }
+.queue-item {
+    display: grid; grid-template-columns: 28px 44px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+    padding: 8px 10px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-2);
+}
+.queue-rank { font-weight: 800; font-size: 1.05rem; text-align: center; color: var(--primary); font-variant-numeric: tabular-nums; }
+.queue-poster {
+    width: 44px; aspect-ratio: 2 / 3; border-radius: 8px; overflow: hidden; background: var(--surface-3);
+    display: flex; align-items: center; justify-content: center; color: var(--text-muted);
+}
+.queue-poster img { width: 100%; height: 100%; object-fit: cover; }
+.queue-title { font-weight: 700; line-height: 1.25; }
+.queue-meta { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+.queue-actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.queue-btn {
+    width: 32px; height: 32px; border-radius: 9px; border: 1px solid transparent; background: transparent; color: var(--text-muted);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.queue-btn:hover:not(:disabled) { background: var(--surface-3); color: var(--text); }
+.queue-btn:disabled { opacity: 0.3; cursor: default; }
+.queue-btn .fa-youtube { color: #ef4444; }
+@media (max-width: 640px) {
+    .queue-item { grid-template-columns: 22px 40px minmax(0, 1fr); }
+    .queue-actions { grid-column: 1 / -1; justify-content: flex-start; }
+}
+.rec-queue.is-queued { color: #fff; background: var(--primary); border-color: var(--primary); }
+
+/* Yeni sezon taraması */
+.season-scan-content { max-width: 640px; width: 94%; }
+.season-scan-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 14px; }
+.season-auto-label { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; cursor: pointer; }
+.scan-progress { margin-bottom: 14px; }
+.scan-progress-text { font-size: 0.8rem; margin-bottom: 6px; color: var(--text-muted); }
+.scan-meta { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 10px; }
+.scan-results { display: flex; flex-direction: column; gap: 8px; }
+.scan-row {
+    display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+    padding: 8px 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2);
+}
+.scan-poster { width: 40px; aspect-ratio: 2 / 3; border-radius: 7px; overflow: hidden; background: var(--surface-3); display: flex; align-items: center; justify-content: center; color: var(--text-muted); }
+.scan-poster img { width: 100%; height: 100%; object-fit: cover; }
+.scan-name { font-weight: 700; text-align: left; background: none; border: 0; padding: 0; color: var(--text); cursor: pointer; }
+.scan-name:hover { color: var(--primary); }
+.scan-text { font-size: 0.8rem; color: var(--text-muted); }
+.scan-when { font-size: 0.75rem; color: var(--primary); margin-top: 2px; }
+.scan-added { font-size: 0.8rem; font-weight: 700; color: #10b981; white-space: nowrap; }
+.season-scan-btn .fa-satellite-dish { color: #10b981; }

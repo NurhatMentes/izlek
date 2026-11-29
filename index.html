@@ -25,9 +25,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Sürüm etiketi: her yayında değiştirin (sw.js içindeki CACHE ile aynı tutun) -->
-    <link rel="stylesheet" href="css/styles.css?v=20261129-5">
+    <link rel="stylesheet" href="css/styles.css?v=20261129-6">
     <!-- Tailwind, `npm run build:css` ile derlenir (tailwind.config.js). Eskiden CDN betiği sayfaya en sona stil eklediği için bu satır styles.css'ten SONRA gelmeli. -->
-    <link rel="stylesheet" href="css/tailwind.css?v=20261129-5">
+    <link rel="stylesheet" href="css/tailwind.css?v=20261129-6">
 </head>
 
 <body class="bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900 min-h-screen">
@@ -131,6 +131,7 @@
                             </div>
                         </div>
                         <div class="flex items-center gap-3">
+                            <button type="button" id="openSeasonScan" class="btn btn-secondary btn-sm season-scan-btn" title="Tüm dizilerde yeni sezon kontrolü"><i class="fas fa-satellite-dish mr-1"></i> Yeni sezonlar</button>
                             <div class="view-options flex mr-2">
                                 <button class="view-button active" id="view1Col" data-view="1">
                                     <i class="fas fa-list"></i>
@@ -210,6 +211,7 @@
                                 <span class="text-sm font-medium text-gray-600 dark:text-gray-300">Sıralama:</span>
                                 <select id="seriesSortSelect" class="form-control text-sm py-1 px-2 min-w-[140px]">
                                     <option value="recent">Son İzlenen</option>
+                                    <option value="near-end">Bitmeye En Yakın</option>
                                     <option value="newest">En Yeni Eklenen</option>
                                     <option value="oldest">En Eski Eklenen</option>
                                     <option value="alphabetical">A-Z</option>
@@ -590,6 +592,13 @@
         </div>
 
         <div id="discoverContent" class="tab-content hidden">
+            <div class="card p-6 mb-6 queue-card">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                    <h2 class="text-2xl font-bold flex items-center"><i class="fas fa-bookmark mr-3 text-indigo-400"></i>Sonra İzle <span id="queueCount" class="queue-count"></span></h2>
+                    <span class="text-sm opacity-70">Sıralamayı oklarla değiştir; "Ne izlesem?" bu kuyruktan da seçebilir.</span>
+                </div>
+                <div id="queueList" class="queue-list"></div>
+            </div>
             <div class="card p-6 mb-6">
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
                     <h2 class="text-2xl font-bold flex items-center"><i class="fas fa-lightbulb mr-3 text-amber-400"></i>Senin İçin Öneriler</h2>
@@ -617,6 +626,7 @@
                 <section class="year-summary mb-6">
                     <div class="year-summary-head">
                         <h3><i class="fas fa-calendar-check mr-2 text-emerald-400"></i>Yıllık Özet</h3>
+                        <button type="button" id="yearSummaryShare" class="btn btn-secondary btn-sm ml-auto"><i class="fas fa-image mr-1"></i> Görsel indir</button>
                         <label class="year-summary-pick">
                             <span class="sr-only">Yıl seç</span>
                             <select id="yearSummarySelect" class="form-control text-sm py-1 px-2"></select>
@@ -1158,11 +1168,33 @@
         </div>
     </div>
 
+    <!-- Tüm dizilerde yeni sezon kontrolü -->
+    <div id="seasonScanModal" class="modal">
+        <div class="modal-content season-scan-content">
+            <div class="flex items-center justify-between gap-3 mb-3">
+                <h2 class="text-xl font-bold"><i class="fas fa-satellite-dish mr-2 text-emerald-500"></i>Yeni sezonlar</h2>
+                <button type="button" id="closeSeasonScanModal" class="close-trailer-btn !text-current" aria-label="Kapat">&times;</button>
+            </div>
+            <p class="text-sm opacity-80 mb-3">Bıraktıkların dışındaki tüm dizilerin güncel sezon bilgisini getirir. Çıkmış sezonları buradan ekleyebilirsin; tarihi belli olanlar takvime düşer.</p>
+            <div class="season-scan-actions">
+                <button type="button" id="seasonScanStart" class="btn btn-primary"><i class="fas fa-rotate mr-2"></i>Şimdi kontrol et</button>
+                <label class="season-auto-label"><input type="checkbox" id="seasonAutoScan"> Haftada bir kendiliğinden kontrol et</label>
+            </div>
+            <div id="seasonScanProgress" class="scan-progress hidden" aria-live="polite"></div>
+            <div id="seasonScanResults" class="scan-results"></div>
+        </div>
+    </div>
+
     <!-- Kart detayı (sabitlenenler şeridinden açılır) -->
     <div id="cardDetailModal" class="modal">
         <div class="modal-content card-detail-content">
             <div class="card-detail-head">
                 <span class="card-detail-label"><i class="fas fa-circle-info"></i> Detay</span>
+                <div class="card-detail-nav">
+                    <button type="button" id="cardDetailPrev" class="detail-nav-btn" title="Önceki (←)" aria-label="Önceki"><i class="fas fa-chevron-left"></i></button>
+                    <span id="cardDetailPos" class="detail-nav-pos" aria-live="polite"></span>
+                    <button type="button" id="cardDetailNext" class="detail-nav-btn" title="Sonraki (→)" aria-label="Sonraki"><i class="fas fa-chevron-right"></i></button>
+                </div>
                 <button type="button" id="closeCardDetailModal" class="close-trailer-btn !text-current" aria-label="Kapat">&times;</button>
             </div>
             <div id="cardDetailBody"></div>
@@ -1273,6 +1305,7 @@
                         <option value="all">Dizi veya film</option>
                         <option value="series">Sadece dizi</option>
                         <option value="movie">Sadece film</option>
+                        <option value="queue">Sonra izle kuyruğundan</option>
                     </select>
                 </label>
                 <label class="pick-filter">
@@ -1393,7 +1426,7 @@
 
 
 
-    <script src="js/app.js?v=20261129-5"></script>
+    <script src="js/app.js?v=20261129-6"></script>
 </body>
 
 </html>

@@ -3525,7 +3525,8 @@ body[data-accent="kiraz"].dark-theme {
 @media (prefers-reduced-motion: reduce) { .desc-content, .desc-chevron { transition: none; } }
 
 /* Küçük kartlar: geniş ekranda en az dört sütun */
-.grid-4-col { grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); }
+/* En az 215px, en fazla 5 sütun (gap-4 = 1rem) */
+.grid-4-col { grid-template-columns: repeat(auto-fill, minmax(max(215px, calc((100% - 4rem) / 5)), 1fr)); }
 .masonry-4-col { column-width: 215px; column-count: auto; }
 .is-compact .series-card.card,
 .is-compact .movie-card.card { padding: 12px; }

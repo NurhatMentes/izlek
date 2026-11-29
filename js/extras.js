@@ -208,7 +208,8 @@ function masonryColumnCount(kind, container) {
     const width = window.innerWidth || 1280;
     if (view === '4') {
         const inner = container.clientWidth || width;
-        return Math.max(2, Math.floor((inner + 16) / (215 + 16)));
+        // Küçük kartlarda en fazla 5 sütun
+        return Math.min(5, Math.max(2, Math.floor((inner + 16) / (215 + 16))));
     }
     let n = Number(view) || 3;
     if (width <= 640) n = 1;

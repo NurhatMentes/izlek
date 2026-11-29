@@ -141,14 +141,16 @@ Sonrasında her değişiklik birkaç saniye içinde buluta yazılır; uygulama a
 ```
 index.html              Sayfa yapısı
 css/styles.css          Stiller (açık/koyu tema değişkenleri dahil)
-js/app.js               Uygulama kodu
+js/*.js                 Uygulama kodu (core, cards, forms, autofill, tracking,
+                        sync, recommendations, extras…; index.html'deki sırayla
+                        yüklenir, main.js en son)
 sw.js                   Service worker (çevrimdışı çalışma)
 manifest.webmanifest    PWA bilgileri
 icon.svg                Uygulama simgesi
 tests/app.test.mjs      jsdom ile uygulama testleri
 ```
 
-Uygulama kodu için derleme adımı yoktur; Font Awesome ve QR kütüphaneleri CDN'den yüklenir. Tailwind stilleri `css/tailwind.css` olarak önceden derlenmiş gelir; `index.html` veya `js/app.js` içinde yeni bir Tailwind sınıfı kullanırsan `npm run build:css` çalıştırıp çıkan dosyayı da commit'le (CI bunu kontrol eder).
+Uygulama kodu için derleme adımı yoktur; Font Awesome ve QR kütüphaneleri CDN'den yüklenir. Tailwind stilleri `css/tailwind.css` olarak önceden derlenmiş gelir; `index.html` veya `js/` dosyalarında yeni bir Tailwind sınıfı kullanırsan `npm run build:css` çalıştırıp çıkan dosyayı da commit'le (CI bunu kontrol eder).
 
 ### Yerelde çalıştırma
 Service worker ve kamera `file://` altında çalışmadığı için basit bir sunucu kullanın:

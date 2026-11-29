@@ -1,0 +1,21 @@
+// İzleme Takip — Uygulamayı başlatır (en son yüklenmeli).
+// Dosyalar index.html içindeki sırayla, aynı global kapsamda yüklenir.
+
+// Initialize the app
+initApp();
+setupCloudSync();
+setupRecommendations();
+setupExtras();
+
+// Son açık sekmeyi hatırla
+try {
+    const savedTab = document.getElementById(localStorage.getItem('activeTab') || '');
+    if (savedTab && TABS.some(t => t.tab === savedTab)) showTab(savedTab);
+} catch (_) {}
+
+// PWA: çevrimdışı çalışma için service worker
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+}

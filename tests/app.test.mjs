@@ -8,15 +8,26 @@ import { JSDOM } from 'jsdom';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
     // Dış kaynakları (CDN) testte yükleme
     .replace(/<script src="https?:[^"]*"><\/script>/g, '')
-    .replace(/<script src="js\/app\.js(\?v=[^"]*)?"><\/script>/, '');
-const appJs = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+    .replace(/<script src="js\/[a-z-]+\.js(\?v=[^"]*)?"><\/script>/g, '');
+// Uygulama dosyaları index.html'deki sırayla
+const appFiles = Array.from(readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+    .matchAll(/<script src="js\/([a-z-]+\.js)(?:\?v=[^"]*)?"><\/script>/g), m => m[1]);
+const appSources = appFiles.map(f => readFileSync(new URL('../js/' + f, import.meta.url), 'utf8'));
 
-// Uygulama betiğini gerçek bir <script> gibi çalıştır (let/const değişkenleri global kalsın)
+// Her dosyayı tarayıcıdaki gibi ayrı bir <script> olarak sırayla çalıştır (let/const değişkenleri global kalsın)
 function runApp(window) {
-    const script = window.document.createElement('script');
-    script.textContent = appJs;
-    window.document.body.appendChild(script);
+    appSources.forEach(source => {
+        const script = window.document.createElement('script');
+        script.textContent = source;
+        window.document.body.appendChild(script);
+    });
 }
+
+test('uygulama dosyaları: hepsi index.html\'de, main.js en sonda', () => {
+    assert.ok(appFiles.length > 5);
+    assert.equal(appFiles[appFiles.length - 1], 'main.js');
+    assert.ok(!appFiles.includes('app.js'));
+});
 
 function createWindow() {
     const dom = new JSDOM(html, { url: 'http://localhost/', runScripts: 'dangerously', pretendToBeVisual: true });

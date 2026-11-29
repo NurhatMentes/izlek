@@ -490,7 +490,8 @@ test('sezonu bitir / geri al: toplu işaretleme ve tek tıkla geri alma', () => 
     assert.deepEqual(watched(), [1, 0]);
 
     // Sezon panelindeki "sıfırla"
-    doc.querySelector('.season-item .reset-season').click();
+    w.openCardDetail('series', 1);
+    doc.querySelector('#cardDetailBody .season-item .reset-season').click();
     assert.deepEqual(watched(), [0, 0]);
     assert.equal(w.eval('seriesData[0].seasons[0].lastWatchedAt'), null);
     w.close();
@@ -676,7 +677,9 @@ test('tekrar izleme: diziyi baştan başlatır, filmi tekrar işaretler, günlü
     });
     const doc = w.document;
 
-    doc.querySelector('.series-card .start-rewatch').click();
+    w.openCardDetail('series', 1);
+    doc.querySelector('#cardDetailBody .start-rewatch').click();
+    w.closeCardDetail();
     assert.equal(w.eval('seriesData[0].rewatchCount'), 1);
     assert.equal(w.eval('seriesData[0].seasons[0].watchedEpisodes'), 0, 'ilerleme sıfırlanır');
     assert.equal(w.localStorage.getItem('watchLog'), null, 'baştan izleme günlüğe eksi bölüm yazmaz');
@@ -862,7 +865,7 @@ test('sezon grupları: 3 üstü sezonlar gruplanır, sıradaki grup açık gelir
         ]
     });
     const doc = w.document;
-    const card = name => Array.from(doc.querySelectorAll('.series-card')).find(c => c.textContent.includes(name));
+    const card = name => { const item = JSON.parse(JSON.stringify(w.eval('seriesData'))).find(x => x.name === name); w.openCardDetail('series', item.id); return doc.querySelector('#cardDetailBody .series-card'); };
 
     assert.equal(card('Kısa Dizi').querySelectorAll('.season-group').length, 0, '3 sezonda gruplama yok');
 
@@ -1197,5 +1200,35 @@ test('kart: açıklama düğmeyle açılır, küçük kart görünümü seçilip
     doc.querySelector('#seriesContent .view-button[data-view="4"]').click();
     assert.ok(doc.getElementById('seriesList').classList.contains('is-compact'));
     assert.equal(w.localStorage.getItem('seriesView'), '4');
+    w.close();
+});
+
+test('kart: biten dizi rozetli ve renkli, ayrıntılar yalnızca detayda, poster detayı açar', () => {
+    const w = loadApp({ seriesData: [
+        { id: 1, name: 'Biten Dizi', platform: 'Netflix', categories: [], tags: ['etiket1'], trailerUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', imageUrl: 'https://example.com/p.jpg',
+          seasons: [{ season: 1, totalEpisodes: 4, watchedEpisodes: 4 }], createdAt: '2024-01-01T00:00:00Z' },
+        { id: 2, name: 'Süren Dizi', platform: 'Netflix', categories: [],
+          seasons: [{ season: 1, totalEpisodes: 4, watchedEpisodes: 1 }], createdAt: '2024-01-01T00:00:00Z' }] });
+    const doc = w.document;
+    const cards = Array.from(doc.querySelectorAll('#seriesList .series-card'));
+    const done = cards.find(c => c.textContent.includes('Biten Dizi'));
+    const going = cards.find(c => c.textContent.includes('Süren Dizi'));
+
+    assert.ok(done.classList.contains('is-completed') && done.querySelector('.finished-ribbon'), 'biten dizi renkli ve rozetli');
+    assert.ok(!going.classList.contains('is-completed') && !going.querySelector('.finished-ribbon'));
+    assert.ok(!done.textContent.includes('Bu diziyi bitirdin'), 'ana sayfada "Bu diziyi bitirdin" yok');
+    assert.ok(!done.querySelector('.seasons-container') && !done.querySelector('.start-rewatch'), 'sezon listesi ve baştan izle yalnızca detayda');
+    assert.ok(going.querySelector('.next-episode .increase-episode'), 'sıradaki bölüm kutusu listede kalır');
+
+    // Fragman düğmesi yalnızca simge; eylem düğmeleri aynı satırda
+    const actions = done.querySelector('.card-actions');
+    assert.equal(actions.querySelector('.trailer-btn').textContent.trim(), '');
+    assert.ok(['.pin-icon', '.edit-icon', '.delete-icon', '.similar-icon'].every(sel => actions.querySelector(sel)));
+
+    done.querySelector('.poster-wrapper').click();
+    const body = doc.getElementById('cardDetailBody');
+    assert.ok(body.querySelector('.seasons-container'), 'detayda sezonlar var');
+    assert.ok(body.textContent.includes('Bu diziyi bitirdin') && body.querySelector('.start-rewatch'));
+    assert.ok(!body.querySelector('.poster-wrapper[data-open-card]'), 'detayda poster tekrar detay açmaz');
     w.close();
 });

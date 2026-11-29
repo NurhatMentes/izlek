@@ -3550,3 +3550,68 @@ body[data-accent="kiraz"].dark-theme {
 /* Küçük kartta sezon satırı dar: durum rozeti yerine yalnızca sayı görünür */
 .is-compact .season-header .status-badge { display: none; }
 .is-compact .season-header .font-medium { white-space: nowrap; }
+
+/* Kart eylem satırı: fragman + sabitle/kontrol/öner/düzenle/sil yan yana */
+.card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+.card-actions .trailer-btn {
+    margin-left: 0;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 8px;
+}
+.card-actions .pin-icon,
+.card-actions .season-check-icon,
+.card-actions .similar-icon,
+.card-actions .edit-icon,
+.card-actions .delete-icon {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    transition: background 0.15s ease;
+}
+.card-actions .pin-icon:hover,
+.card-actions .season-check-icon:hover,
+.card-actions .similar-icon:hover,
+.card-actions .edit-icon:hover,
+.card-actions .delete-icon:hover { background: var(--surface-3); }
+
+/* Poster tıklanınca detay açılır */
+.poster-wrapper.is-clickable { cursor: pointer; }
+.poster-wrapper.is-clickable:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+/* Biten dizi: farklı renkli kart ve rozet */
+.series-card.is-completed {
+    background: linear-gradient(180deg, color-mix(in srgb, #10b981 14%, #fff), color-mix(in srgb, #10b981 5%, #fff));
+    border-color: color-mix(in srgb, #10b981 55%, transparent);
+}
+.dark-theme .series-card.is-completed {
+    background: linear-gradient(180deg, color-mix(in srgb, #10b981 20%, var(--surface)), color-mix(in srgb, #10b981 8%, var(--surface)));
+}
+.series-card.is-completed:hover { border-color: #10b981; }
+.finished-ribbon {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: #fff;
+    background: linear-gradient(135deg, #10b981, #059669);
+    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.35);
+}
+.finished-ribbon i { color: #fde68a; }
+/* Eylem satırında düzenle/sil her zaman görünür (dokunmatikte üstüne gelme yok) */
+.card-actions .edit-icon,
+.card-actions .delete-icon { opacity: 1; }

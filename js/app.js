@@ -2308,7 +2308,10 @@ function renderReleaseBadge(releaseDate) {
 function renderPoster(item, badgeClass, badgeText, options = {}) {
     const imageUrl = safeUrl(item.imageUrl);
     if (!imageUrl) {
-        return `<div class="mb-4 ${posterAspect === 'original' ? 'aspect-[2/3]' : posterAspect} poster-wrapper flex items-center justify-center bg-slate-200 dark:bg-slate-700"><i class="fa-solid fa-image text-slate-500 dark:text-slate-300 text-3xl"></i></div>`;
+        const noPosterOpen = options.openCard != null
+            ? ` data-open-card="${esc(options.openCard)}" role="button" tabindex="0" aria-label="${esc(item.name)} detayını aç"`
+            : '';
+        return `<div class="mb-4 ${posterAspect === 'original' ? 'aspect-[2/3]' : posterAspect} poster-wrapper${noPosterOpen ? ' is-clickable' : ''} flex items-center justify-center bg-slate-200 dark:bg-slate-700"${noPosterOpen}><i class="fa-solid fa-image text-slate-500 dark:text-slate-300 text-3xl"></i></div>`;
     }
     const aspectClass = posterAspect === 'original' ? 'poster-original' : posterAspect;
     // Fragmanı olan posterlerde imleç bir süre beklerse önizleme oynar (hoverTrailer)
@@ -2316,7 +2319,11 @@ function renderPoster(item, badgeClass, badgeText, options = {}) {
     const previewAttrs = previewId
         ? ` data-hover-trailer="${esc(previewId)}" data-hover-title="${esc(item.name)}"`
         : '';
-    return `<div class="mb-4 ${aspectClass} poster-wrapper"${previewAttrs}>
+    // Posterine tıklayınca detay penceresi açılır
+    const openAttrs = options.openCard != null
+        ? ` data-open-card="${esc(options.openCard)}" role="button" tabindex="0" aria-label="${esc(item.name)} detayını aç"`
+        : '';
+    return `<div class="mb-4 ${aspectClass} poster-wrapper${openAttrs ? ' is-clickable' : ''}"${previewAttrs}${openAttrs}>
         <span class="poster-badge status-badge ${badgeClass}">${esc(badgeText)}</span>
         <img src="${esc(imageUrl)}" alt="${esc(item.name)}" class="w-full h-full object-cover" loading="lazy" onerror="handleImageError(this)">
         <div class="poster-overlay"></div>
@@ -2342,7 +2349,8 @@ function renderDescription(kind, item) {
         </div>`;
 }
 
-function renderSeriesCard(series) {
+function renderSeriesCard(series, options = {}) {
+        const detail = !!options.detail;
         const selectKey = 'series:' + String(series.id);
         const isSelected = selectedBulkKeys.has(selectKey);
         const { total: totalEpisodes, watched: watchedEpisodes, progress, status } = getSeriesTotals(series);
@@ -2438,36 +2446,33 @@ function renderSeriesCard(series) {
             </div>` : '';
 
         return `
-            <div class="series-card card p-6 relative masonry-item${isSelected ? ' bulk-selected' : ''}${series.pinned ? ' is-pinned' : ''}">
+            <div class="series-card card p-6 relative masonry-item${isSelected ? ' bulk-selected' : ''}${series.pinned ? ' is-pinned' : ''}${status === 'completed' ? ' is-completed' : ''}">
                 <label class="bulk-select-control" aria-label="Seç">
                     <input type="checkbox" class="bulk-select-checkbox" data-select-key="${esc(selectKey)}" ${isSelected ? 'checked' : ''}>
                 </label>
-                ${renderPoster(series, status, getStatusText(status))}
+                ${status === 'completed' ? '<span class="finished-ribbon" title="Bu diziyi bitirdin"><i class="fas fa-trophy"></i> Bitti</span>' : ''}
+                ${renderPoster(series, status, getStatusText(status), detail ? {} : { openCard: series.id })}
                 <div class="mb-4">
-                    <div class="flex justify-between items-start mb-2">
-                        <div class="flex items-center space-x-2">
-                            <h3 class="text-xl card-title">${esc(series.name)}${renderYearBadge(series.releaseDate)}</h3>
-                            ${series.trailerUrl ? `<button class="trailer-btn text-sm" data-trailer-url="${esc(series.trailerUrl)}" data-title="${esc(series.name)}">
-                                <i class="fab fa-youtube"></i> Fragman
-                            </button>` : ''}
-                        </div>
-                        <div class="flex space-x-1 ml-2">
-                            <button class="pin-icon ${series.pinned ? 'is-pinned' : ''}" data-id="${esc(series.id)}" title="${series.pinned ? 'Sabitlemeyi kaldır' : 'En üste sabitle'}" aria-pressed="${series.pinned ? 'true' : 'false'}">
-                                <i class="fas fa-thumbtack"></i>
-                            </button>
-                            <button class="season-check-icon text-emerald-500 hover:text-emerald-600" data-id="${esc(series.id)}" title="Yeni sezon var mı? Kontrol et">
-                                <i class="fas fa-satellite-dish"></i>
-                            </button>
-                            <button class="similar-icon text-amber-500 hover:text-amber-600" data-id="${esc(series.id)}" title="Sırada ne var? Benzerleri ve temaları">
-                                <i class="fas fa-lightbulb"></i>
-                            </button>
-                            <button class="edit-icon text-blue-500 hover:text-blue-700" data-id="${esc(series.id)}" title="Düzenle">
-                                <i class="fas fa-edit"></i>
-                            </button>
-                            <button class="delete-icon text-red-500 hover:text-red-700" data-id="${esc(series.id)}" title="Sil">
-                                <i class="fas fa-trash"></i>
-                            </button>
-                        </div>
+                    <h3 class="text-xl card-title mb-2">${esc(series.name)}${renderYearBadge(series.releaseDate)}</h3>
+                    <div class="card-actions">
+                        ${series.trailerUrl ? `<button class="trailer-btn" data-trailer-url="${esc(series.trailerUrl)}" data-title="${esc(series.name)}" title="Fragmanı izle" aria-label="${esc(series.name)} fragmanını izle">
+                            <i class="fab fa-youtube"></i>
+                        </button>` : ''}
+                        <button class="pin-icon ${series.pinned ? 'is-pinned' : ''}" data-id="${esc(series.id)}" title="${series.pinned ? 'Sabitlemeyi kaldır' : 'En üste sabitle'}" aria-pressed="${series.pinned ? 'true' : 'false'}">
+                            <i class="fas fa-thumbtack"></i>
+                        </button>
+                        <button class="season-check-icon text-emerald-500 hover:text-emerald-600" data-id="${esc(series.id)}" title="Yeni sezon var mı? Kontrol et">
+                            <i class="fas fa-satellite-dish"></i>
+                        </button>
+                        <button class="similar-icon text-amber-500 hover:text-amber-600" data-id="${esc(series.id)}" title="Sırada ne var? Benzerleri ve temaları">
+                            <i class="fas fa-lightbulb"></i>
+                        </button>
+                        <button class="edit-icon text-blue-500 hover:text-blue-700" data-id="${esc(series.id)}" title="Düzenle">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="delete-icon text-red-500 hover:text-red-700" data-id="${esc(series.id)}" title="Sil">
+                            <i class="fas fa-trash"></i>
+                        </button>
                     </div>
                     <div class="text-gray-600 dark:text-gray-300 mb-2">
                         <span class="status-badge ${status}">${getStatusText(status)}</span>
@@ -2481,7 +2486,7 @@ function renderSeriesCard(series) {
                     ${renderDescription('series', series)}
                 </div>
                 ${nextEpisodeHtml}
-                ${!next && status === 'completed' ? `
+                ${detail && !next && status === 'completed' ? `
                 <div class="next-episode">
                     <span><i class="fas fa-circle-check mr-1 text-emerald-500"></i>Bu diziyi bitirdin</span>
                     <div class="next-episode-actions">
@@ -2491,11 +2496,13 @@ function renderSeriesCard(series) {
                     </div>
                 </div>` : ''}
                 ${renderSeasonCheck(series)}
+                ${detail ? `
                 ${renderProviders(series)}
 
                 ${categoryBadges ? `<div class="mb-3">${categoryBadges}</div>` : ''}
                 ${tags ? `<div class="mb-3">${tags}</div>` : ''}
                 ${series.releaseDate ? renderReleaseBadge(series.releaseDate) : ''}
+                ` : ''}
 
                 <div class="mb-4">
                     <div class="flex justify-between text-sm mb-1">
@@ -2507,9 +2514,9 @@ function renderSeriesCard(series) {
                     </div>
                 </div>
 
-                <div class="seasons-container">
+                ${detail ? `<div class="seasons-container">
                     ${seasonsHtml}
-                </div>
+                </div>` : ''}
             </div>
         `;
 }
@@ -2530,27 +2537,23 @@ function renderMovieCard(movie) {
                 </label>
                 ${renderPoster(movie, statusClass, statusText, { hoverTrailer: true })}
                 <div class="mb-4">
-                    <div class="flex justify-between items-start mb-2">
-                        <div class="flex items-center space-x-2">
-                            <h3 class="text-xl card-title">${esc(movie.name)}${renderYearBadge(movie.releaseDate)}</h3>
-                            ${movie.trailerUrl ? `<button class="trailer-btn text-sm" data-trailer-url="${esc(movie.trailerUrl)}" data-title="${esc(movie.name)}">
-                                <i class="fab fa-youtube"></i> Fragman
-                            </button>` : ''}
-                        </div>
-                        <div class="flex space-x-1 ml-2">
-                            <button class="pin-icon ${movie.pinned ? 'is-pinned' : ''}" data-id="${esc(movie.id)}" title="${movie.pinned ? 'Sabitlemeyi kaldır' : 'En üste sabitle'}" aria-pressed="${movie.pinned ? 'true' : 'false'}">
-                                <i class="fas fa-thumbtack"></i>
-                            </button>
-                            <button class="similar-icon text-amber-500 hover:text-amber-600" data-id="${esc(movie.id)}" title="Sırada ne var? Benzerleri ve temaları">
-                                <i class="fas fa-lightbulb"></i>
-                            </button>
-                            <button class="edit-icon text-blue-500 hover:text-blue-700" data-id="${esc(movie.id)}" title="Düzenle">
-                                <i class="fas fa-edit"></i>
-                            </button>
-                            <button class="delete-icon text-red-500 hover:text-red-700" data-id="${esc(movie.id)}" title="Sil">
-                                <i class="fas fa-trash"></i>
-                            </button>
-                        </div>
+                    <h3 class="text-xl card-title mb-2">${esc(movie.name)}${renderYearBadge(movie.releaseDate)}</h3>
+                    <div class="card-actions">
+                        ${movie.trailerUrl ? `<button class="trailer-btn" data-trailer-url="${esc(movie.trailerUrl)}" data-title="${esc(movie.name)}" title="Fragmanı izle" aria-label="${esc(movie.name)} fragmanını izle">
+                            <i class="fab fa-youtube"></i>
+                        </button>` : ''}
+                        <button class="pin-icon ${movie.pinned ? 'is-pinned' : ''}" data-id="${esc(movie.id)}" title="${movie.pinned ? 'Sabitlemeyi kaldır' : 'En üste sabitle'}" aria-pressed="${movie.pinned ? 'true' : 'false'}">
+                            <i class="fas fa-thumbtack"></i>
+                        </button>
+                        <button class="similar-icon text-amber-500 hover:text-amber-600" data-id="${esc(movie.id)}" title="Sırada ne var? Benzerleri ve temaları">
+                            <i class="fas fa-lightbulb"></i>
+                        </button>
+                        <button class="edit-icon text-blue-500 hover:text-blue-700" data-id="${esc(movie.id)}" title="Düzenle">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="delete-icon text-red-500 hover:text-red-700" data-id="${esc(movie.id)}" title="Sil">
+                            <i class="fas fa-trash"></i>
+                        </button>
                     </div>
                     <div class="text-gray-600 dark:text-gray-300 mb-2">
                         <span class="status-badge ${statusClass}">${statusText}</span>
@@ -2600,7 +2603,7 @@ function renderSeriesList() {
         : `grid ${seriesView === '4' ? 'gap-4 is-compact' : 'gap-6'} grid-${seriesView}-col`;
 
     renderPinnedRow('series', filteredSeriesData.filter(x => x.pinned));
-    seriesList.innerHTML = filteredSeriesData.filter(x => !x.pinned).map(renderSeriesCard).join('');
+    seriesList.innerHTML = filteredSeriesData.filter(x => !x.pinned).map(x => renderSeriesCard(x)).join('');
 }
 
 // Sabitlenenler şeridi: listenin üstünde, yan yana duran kompakt kartlar.
@@ -2690,7 +2693,7 @@ function renderCardDetail() {
         closeCardDetail();
         return;
     }
-    body.innerHTML = cardDetail.kind === 'series' ? renderSeriesCard(item) : renderMovieCard(item);
+    body.innerHTML = cardDetail.kind === 'series' ? renderSeriesCard(item, { detail: true }) : renderMovieCard(item);
 }
 
 function openCardDetail(kind, id) {

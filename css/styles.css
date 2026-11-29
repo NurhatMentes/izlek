@@ -3478,3 +3478,22 @@ body[data-accent="kiraz"].dark-theme {
     --page-2: #1c0a10;
     --page-3: #120609;
 }
+
+/* Yeni sezon kontrolü */
+.season-check-icon { padding: 4px; flex-shrink: 0; }
+.season-check-icon.is-loading i { animation: spin 1s linear infinite; }
+.season-check.is-available {
+    border-color: color-mix(in srgb, #f59e0b 55%, transparent);
+    background: color-mix(in srgb, #f59e0b 12%, transparent);
+}
+.season-check.is-available > span i { color: #f59e0b; }
+.season-check.is-upcoming > span i { color: var(--primary); }
+.season-check-days {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+    color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 14%, transparent);
+}

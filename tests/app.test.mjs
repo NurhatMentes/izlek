@@ -1148,3 +1148,36 @@ test('tema gezgini: nokta atışı ortak temaya göre sıralar, temalar birlikte
     assert.deepEqual(JSON.parse(JSON.stringify(w.getTagsFromContainer('seriesTagsContainer'))), ['zaman yolculuğu', 'küçük kasaba']);
     w.close();
 });
+
+test('yeni sezon kontrolü: çıkan sezon karttan eklenir, gelecek sezonun tarihi gösterilir', async () => {
+    const w = loadApp({ seriesData: [{ id: 1, name: 'Süren Dizi', categories: [], tmdbId: 77, tmdbType: 'tv',
+        seasons: [{ season: 1, totalEpisodes: 8, watchedEpisodes: 8 }], createdAt: '2024-01-01T00:00:00Z' }] });
+    w.localStorage.setItem('tmdbKey', 'test');
+    const future = new Date(Date.now() + 40 * 86400000).toISOString().slice(0, 10);
+    w.fetch = async url => {
+        const u = new URL(url);
+        if (/\/tv\/77$/.test(u.pathname)) return { ok: true, status: 200, json: async () => ({
+            id: 77, name: 'Süren Dizi', status: 'Returning Series',
+            seasons: [{ season_number: 1, episode_count: 10, air_date: '2020-01-01' },
+                { season_number: 2, episode_count: 6, air_date: '2022-01-01' },
+                { season_number: 3, episode_count: 0, air_date: future }]
+        }) };
+        return { ok: true, status: 200, json: async () => ({ results: [] }) };
+    };
+    const doc = w.document;
+    assert.equal(doc.querySelectorAll('.series-card .season-check').length, 0);
+    await w.checkNewSeason(1);
+
+    assert.equal(w.eval('seriesData[0].seasons.length'), 1, 'sezon kendiliğinden eklenmez');
+    assert.equal(w.eval('seriesData[0].seasons[0].totalEpisodes'), 10, 'mevcut sezonun bölüm sayısı güncellenir');
+    assert.ok(doc.querySelector('.series-card .season-check.is-available').textContent.includes('Sezon 2 çıktı'));
+    assert.ok(doc.querySelector('.series-card .season-check.is-upcoming').textContent.includes('Sezon 3'));
+    assert.ok(JSON.parse(JSON.stringify(w.getDatedReleases())).some(e => e.date === future && e.label === 'Sezon 3'), 'takvime de düşer');
+
+    doc.querySelector('.series-card .add-found-seasons').click();
+    assert.deepEqual(JSON.parse(JSON.stringify(w.eval('seriesData[0].seasons.map(s => s.season)'))), [1, 2]);
+    assert.equal(doc.querySelectorAll('.series-card .season-check.is-available').length, 0);
+    assert.ok(doc.querySelector('.series-card .new-season-badge'), 'eklenen sezon rozet alır');
+    assert.ok(doc.querySelector('.series-card .season-check.is-upcoming'), 'gelecek sezon bilgisi kalır');
+    w.close();
+});

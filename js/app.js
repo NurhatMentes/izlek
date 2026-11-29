@@ -867,6 +867,11 @@ function setupEventDelegation() {
             return;
         }
 
+        const seasonCheckBtn = target.closest('.season-check-icon');
+        if (seasonCheckBtn) { checkNewSeason(seasonCheckBtn.getAttribute('data-id'), seasonCheckBtn); return; }
+        const addFoundBtn = target.closest('.add-found-seasons');
+        if (addFoundBtn) { addFoundSeasons(addFoundBtn.getAttribute('data-series-id')); return; }
+
         const rewatchBtn = target.closest('.start-rewatch');
         if (rewatchBtn) { startSeriesRewatch(rewatchBtn.getAttribute('data-series-id')); return; }
 
@@ -1739,6 +1744,11 @@ function getDatedReleases() {
                 entries.push({ date: season.releaseDate, name: series.name, type: 'series', label: `Sezon ${season.season}`, id: series.id });
             }
         });
+        // Sezon kontrolünde bulunan, henüz listeye eklenmemiş yeni sezon
+        const coming = getSeasonCheckState(series).upcoming;
+        if (coming && coming.releaseDate) {
+            entries.push({ date: coming.releaseDate, name: series.name, type: 'series', label: `Sezon ${coming.season}`, id: series.id });
+        }
         // Sezon tarihi yoksa dizinin kendi çıkış tarihini kullan
         if (series.releaseDate && !(series.seasons || []).some(s => s.releaseDate === series.releaseDate)) {
             entries.push({ date: series.releaseDate, name: series.name, type: 'series', label: '', id: series.id });
@@ -2413,6 +2423,9 @@ function renderSeriesCard(series) {
                             <button class="pin-icon ${series.pinned ? 'is-pinned' : ''}" data-id="${esc(series.id)}" title="${series.pinned ? 'Sabitlemeyi kaldır' : 'En üste sabitle'}" aria-pressed="${series.pinned ? 'true' : 'false'}">
                                 <i class="fas fa-thumbtack"></i>
                             </button>
+                            <button class="season-check-icon text-emerald-500 hover:text-emerald-600" data-id="${esc(series.id)}" title="Yeni sezon var mı? Kontrol et">
+                                <i class="fas fa-satellite-dish"></i>
+                            </button>
                             <button class="similar-icon text-amber-500 hover:text-amber-600" data-id="${esc(series.id)}" title="Sırada ne var? Benzerleri ve temaları">
                                 <i class="fas fa-lightbulb"></i>
                             </button>
@@ -2445,6 +2458,7 @@ function renderSeriesCard(series) {
                         </button>
                     </div>
                 </div>` : ''}
+                ${renderSeasonCheck(series)}
                 ${renderProviders(series)}
 
                 ${categoryBadges ? `<div class="mb-3">${categoryBadges}</div>` : ''}
@@ -6017,6 +6031,7 @@ async function fetchTmdbTitleDetails(kind, result) {
             : d.runtime),
         genres,
         countries,
+        status: d.status || '',
         seasons: []
     };
 
@@ -6075,6 +6090,7 @@ async function fetchTvmazeDetails(id) {
         platform: mapPlatformName(channel),
         genres: show.genres || [],
         countries: country ? [country] : [],
+        status: show.status || '',
         seasons: seasonList
     };
 }
@@ -6826,6 +6842,128 @@ function markMovieRewatch(id) {
     logWatch({ k: 'movie', id: movie.id, n: 1, m: movieMinutes(movie) });
     refreshAll();
     showToast(`"${movie.name}" ${movie.rewatchCount + 1}. kez izlendi olarak kaydedildi.`);
+}
+
+// =====================================================================
+// Yeni sezon kontrolü (kart üzerindeki çanak anten)
+// =====================================================================
+// Kayıtta saklanan son kontrol sonucunu bugüne göre yorumlar:
+// available: çıkmış ama listede olmayan sezonlar, upcoming: tarihi ileride olan sezon
+function getSeasonCheckState(series) {
+    const check = series && series.seasonCheck;
+    if (!check) return { available: [], upcoming: null };
+    const known = new Set((series.seasons || []).map(s => s.season));
+    const today = isoLocalDate(new Date());
+    const pool = [...(Array.isArray(check.available) ? check.available : []), ...(check.upcoming ? [check.upcoming] : [])]
+        .filter(s => s && Number.isInteger(s.season) && !known.has(s.season));
+    const seen = new Set();
+    const unique = pool.filter(s => !seen.has(s.season) && seen.add(s.season)).sort((a, b) => a.season - b.season);
+    // Beklenen sezonun tarihi geçtiyse artık "çıktı" sayılır
+    const available = unique.filter(s => s.totalEpisodes > 0 && (!s.releaseDate || s.releaseDate <= today));
+    const upcoming = unique.find(s => s.releaseDate && s.releaseDate > today) || null;
+    return { available, upcoming };
+}
+
+function renderSeasonCheck(series) {
+    const { available, upcoming } = getSeasonCheckState(series);
+    let html = '';
+    if (available.length) {
+        const text = available.length === 1
+            ? `Sezon ${available[0].season} çıktı · ${available[0].totalEpisodes} bölüm`
+            : `${available.length} yeni sezon çıktı (${available.map(s => 'S' + s.season).join(', ')})`;
+        html += `
+            <div class="next-episode season-check is-available">
+                <span><i class="fas fa-bolt mr-1"></i>${esc(text)}</span>
+                <div class="next-episode-actions">
+                    <button class="btn btn-primary btn-sm add-found-seasons" data-series-id="${esc(series.id)}"><i class="fas fa-plus mr-1"></i> Ekle</button>
+                </div>
+            </div>`;
+    }
+    if (upcoming) {
+        const days = Math.round((parseLocalDate(upcoming.releaseDate) - parseLocalDate(isoLocalDate(new Date()))) / 86400000);
+        html += `
+            <div class="next-episode season-check is-upcoming">
+                <span><i class="fas fa-hourglass-half mr-1"></i>Sezon ${esc(upcoming.season)} · <strong>${esc(formatDate(upcoming.releaseDate))}</strong> tarihinde geliyor</span>
+                <span class="season-check-days">${days === 1 ? 'yarın' : esc(days) + ' gün kaldı'}</span>
+            </div>`;
+    }
+    return html;
+}
+
+// Dizinin güncel sezon bilgisini kaynaktan getirir (TMDB, yoksa TVmaze)
+async function fetchSeriesSeasonInfo(item) {
+    if (item.tmdbId && hasTmdbKey()) {
+        return fetchTitleDetails('series', { source: 'tmdb', id: item.tmdbId, title: item.name, originalTitle: item.originalName });
+    }
+    if (item.tvmazeId && !hasTmdbKey()) return fetchTitleDetails('series', { source: 'tvmaze', id: item.tvmazeId });
+    const match = await findExactMatch('series', item);
+    if (!match) return null;
+    return fetchTitleDetails('series', match);
+}
+
+async function checkNewSeason(seriesId, button) {
+    const series = findSeries(seriesId);
+    if (!series || (button && button.disabled)) return;
+    if (button) { button.disabled = true; button.classList.add('is-loading'); }
+    try {
+        const info = await fetchSeriesSeasonInfo(series);
+        if (!info) {
+            showToast(`"${series.name}" kaynakta bulunamadı. Düzenle ekranındaki ✨ ile doğru yapımı seçersen kontrol çalışır.`);
+            return;
+        }
+        const today = isoLocalDate(new Date());
+        const known = new Set(series.seasons.map(s => s.season));
+        const fresh = (info.seasons || []).filter(s => !known.has(s.season));
+        const available = fresh.filter(s => s.totalEpisodes > 0 && (!s.releaseDate || s.releaseDate <= today));
+        const upcoming = fresh.filter(s => s.releaseDate && s.releaseDate > today).sort((a, b) => a.releaseDate.localeCompare(b.releaseDate))[0] || null;
+
+        // Mevcut sezonlarda artan bölüm sayısı ve eksik tarihler de güncellenir
+        let grown = 0;
+        (info.seasons || []).forEach(s => {
+            const existing = series.seasons.find(x => x.season === s.season);
+            if (!existing) return;
+            if (!existing.releaseDate && s.releaseDate) existing.releaseDate = s.releaseDate;
+            if (s.totalEpisodes > existing.totalEpisodes) { existing.totalEpisodes = s.totalEpisodes; grown++; }
+        });
+
+        const slim = s => ({ season: s.season, totalEpisodes: s.totalEpisodes || 0, releaseDate: s.releaseDate || null });
+        series.seasonCheck = { at: new Date().toISOString(), available: available.map(slim), upcoming: upcoming ? slim(upcoming) : null };
+        if (info.tmdbId && !series.tmdbId) { series.tmdbId = info.tmdbId; series.tmdbType = 'tv'; }
+        if (info.tvmazeId && !series.tvmazeId) series.tvmazeId = info.tvmazeId;
+        localStorage.setItem('seriesData', JSON.stringify(seriesData));
+        refreshAll();
+
+        const parts = [];
+        if (available.length) parts.push(available.length === 1 ? `Sezon ${available[0].season} çıkmış, karttan ekleyebilirsin` : `${available.length} yeni sezon çıkmış, karttan ekleyebilirsin`);
+        if (upcoming) parts.push(`Sezon ${upcoming.season} ${formatDate(upcoming.releaseDate)} tarihinde geliyor`);
+        if (grown) parts.push(`${grown} sezonun bölüm sayısı güncellendi`);
+        if (!parts.length) {
+            const ended = /ended|cancel/i.test(info.status || '');
+            parts.push(ended ? 'Yeni sezon yok; dizi sona ermiş görünüyor' : 'Henüz yeni sezon ya da açıklanmış bir tarih yok');
+        }
+        showToast(`"${series.name}": ${parts.join('. ')}.`);
+    } catch (err) {
+        showToast(err.message);
+    } finally {
+        // Liste yeniden çizildiyse düğme zaten yenilenmiştir
+        if (button && button.isConnected) { button.disabled = false; button.classList.remove('is-loading'); }
+    }
+}
+
+// Kontrolde bulunan, çıkmış sezonları diziye ekler
+function addFoundSeasons(seriesId) {
+    const series = findSeries(seriesId);
+    if (!series) return;
+    const { available } = getSeasonCheckState(series);
+    if (!available.length) return;
+    const now = new Date().toISOString();
+    available.forEach(s => series.seasons.push(normalizeSeason({ season: s.season, totalEpisodes: s.totalEpisodes, watchedEpisodes: 0, releaseDate: s.releaseDate })));
+    series.seasons.sort((a, b) => a.season - b.season);
+    series.newSeasons = [...new Set([...(series.newSeasons || []), ...available.map(s => s.season)])];
+    series.updatedAt = now;
+    localStorage.setItem('seriesData', JSON.stringify(seriesData));
+    refreshAll();
+    showToast(`"${series.name}": ${available.map(s => 'Sezon ' + s.season).join(', ')} eklendi.`);
 }
 
 // Sonradan eklenen ve henüz bitirilmemiş sezonlar: "Yeni sezon" rozeti

@@ -3741,3 +3741,9 @@ body[data-accent="kiraz"].dark-theme {
 .poster-countdown.is-soon { background: linear-gradient(135deg, #ef4444, #db2777); }
 .poster-wrapper.is-previewing .poster-countdown { display: none; }
 .is-compact .poster-countdown { font-size: 0.68rem; padding: 3px 8px; bottom: 38px; }
+
+/* Kartlarda seçim kutusu sol üstte: durum etiketi sağa alınır, biten kartta "Bitti/İzlendi" rozeti zaten durumu söyler */
+.series-card .poster-badge,
+.movie-card .poster-badge { left: auto; right: 10px; }
+.series-card.is-completed .poster-badge,
+.movie-card.is-completed .poster-badge { display: none; }

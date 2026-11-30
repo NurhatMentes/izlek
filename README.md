@@ -1,214 +1,250 @@
-# 🎬 İzleme Takip Uygulaması
+# 🎬 İzleme Takip
 
-Dizilerinizi ve filmlerinizi kolayca takip edebileceğiniz modern, kullanıcı dostu bir web uygulaması. Adını yazmanız yeterli: poster, açıklama, fragman, sezonlar ve daha fazlası internetten otomatik gelir. Verileriniz tarayıcınızda kalır; isterseniz cihazlarınız arasında otomatik senkronize edilir.
+Dizilerini ve filmlerini tek yerde takip ettiğin, kurulum gerektirmeyen bir web uygulaması. Yapımın adını yazman yeter: poster, Türkçe açıklama, puan, fragman, sezonlar ve bölüm sayıları internetten kendiliğinden gelir. Hangi bölümde kaldığını, yeni sezonun ne zaman çıkacağını ve sırada ne izleyeceğini uygulama hatırlar.
+
+Verilerin tarayıcında kalır; istersen kendi GitHub hesabın üzerinden cihazların arasında eşitlenir.
 
 **Canlı sürüm:** https://nurhatmentes.github.io/Series-Film-Checklist/
-<img width="708" height="821" alt="image" src="https://github.com/user-attachments/assets/d6ea50df-6f56-4518-a710-34b6c6a63b96" />
-<img width="1063" height="879" alt="image" src="https://github.com/user-attachments/assets/63d6b8ad-0031-43b3-ab61-2e45c33f42c5" />
-<img width="1066" height="840" alt="image" src="https://github.com/user-attachments/assets/374bf97f-e90a-400c-8f89-2b2882a1a2bc" />
-<img width="1407" height="847" alt="image" src="https://github.com/user-attachments/assets/51c6b4f7-fa95-4c9d-9f2c-f7fe6c522ec0" />
 
+![Diziler sekmesi: sabitlenenler şeridi ve küçük kartlar](docs/screenshots/01-diziler.jpg)
+
+> Ekran görüntülerindeki yapımlar ve afişler hayalîdir; uygulamanın görünümünü göstermek için üretilmiş demo verisidir.
+
+## İçindekiler
+
+- [Öne çıkanlar](#öne-çıkanlar)
+- [Ekran görüntüleri](#ekran-görüntüleri)
+- [Özellikler](#özellikler)
+- [Başlarken](#başlarken)
+- [Veri güvenliği](#veri-güvenliği)
+- [Geliştirme](#geliştirme)
+- [Sürüm notları](#sürüm-notları)
+
+## Öne çıkanlar
+
+- **Otomatik doldurma:** adı yaz, listeden seç; poster, açıklama, fragman, sezonlar ve platform TMDB'den gelir.
+- **Yeni sezon takibi:** tek tıkla ya da haftada bir kendiliğinden tüm dizilerini tarar; çıkmış sezonu ekler, tarihi belli olanı kartta geri sayımla gösterir.
+- **Sırada ne var?:** bir yapımın temalarına (zaman yolculuğu, paralel evren…) göre isabetli dizi ve film önerileri.
+- **Sonra izle kuyruğu:** beğendiğin önerileri sıraya koy, "Ne izlesem?" oradan da seçsin.
+- **Detay penceresi:** posterine tıkla; sezonlar, sıradaki bölüm, "nerede kaldım" notu ve tüm ayrıntılar orada. Oklarla bir sonrakine geç.
+- **Cihazlar arası senkron:** kendi GitHub hesabındaki gizli bir gist üzerinden, hesap açmadan.
+- **Çevrimdışı çalışır**, telefona uygulama gibi kurulur.
+
+## Ekran görüntüleri
+
+| | |
+|---|---|
+| ![Detay penceresi](docs/screenshots/02-detay.jpg) | ![Tema gezgini](docs/screenshots/03-tema-gezgini.jpg) |
+| **Detay penceresi:** sıradaki bölüm, "nerede kaldım" notu, önceki/sonraki | **Sırada ne var?:** ortak temaya göre puanlanan öneriler |
+| ![Filmler](docs/screenshots/04-filmler.jpg) | ![Takvim](docs/screenshots/05-takvim.jpg) |
+| **Filmler:** çıkışa kalan süre, izlenenler yeşil kartta | **Yakında Çıkacaklar:** takvim görünümü |
+| ![Sonra izle](docs/screenshots/06-sonra-izle.jpg) | ![Yeni sezonlar](docs/screenshots/07-yeni-sezonlar.jpg) |
+| **Sonra izle kuyruğu** (açık tema) | **Yeni sezonlar:** toplu ve haftalık kontrol |
+| ![Yıllık özet](docs/screenshots/08-yillik-ozet.jpg) | ![Telefonda](docs/screenshots/10-telefon.jpg) |
+| **Yıllık özet** | **Telefonda** küçük kartlar |
+
+<p align="center"><img src="docs/screenshots/09-ozet-gorseli.jpg" width="360" alt="İndirilebilir yıllık özet görseli"><br><em>Yıllık özet tek tıkla paylaşılabilir bir görsel olarak iner.</em></p>
 
 ## Özellikler
 
-### ✨ Otomatik Doldurma (TMDB)
-- Dizi/film adını yazmaya başlayın, posterli sonuç listesinden doğru olanı seçin
-- **Poster, Türkçe açıklama, puan, çıkış tarihi ve YouTube fragmanı** otomatik dolar
-- Türler mevcut **kategori ve etiketlerinizle** eşleştirilir (ör. Suç → Polisiye, Türk yapımı → Yerli)
-- Diziler için **platform** (Türkiye'deki yayın bilgisine göre) ve **tüm sezonlar + bölüm sayıları** gelir
-- **Eksikleri Tamamla:** mevcut kayıtlardaki boş poster, fragman, açıklama, puan ve tarihleri toplu doldurur (dolu alanlara dokunmaz); isteğe bağlı olarak yeni çıkan sezonları ekler
-- TMDB anahtarı yokken diziler için sınırlı bir yedek kaynak (TVmaze, İngilizce) kullanılır
+### ✨ Otomatik doldurma
+- Dizi ya da film adını yazmaya başla, posterli sonuç listesinden doğru olanı seç.
+- **Poster, Türkçe açıklama, puan, çıkış tarihi, süre ve YouTube fragmanı** kendiliğinden dolar.
+- TMDB türleri mevcut **kategori ve etiketlerinle** eşleştirilir (ör. Suç → Polisiye, Türk yapımı → Yerli).
+- Dizilerde **platform** (Türkiye yayın bilgisine göre) ve **tüm sezonlar ile bölüm sayıları** gelir.
+- **Eksikleri Tamamla** (Ayarlar): mevcut kayıtlardaki boş poster, fragman, açıklama, puan, tarih ve "nerede izlenir" bilgilerini toplu doldurur; dolu alanlara dokunmaz.
+- TMDB anahtarı yoksa diziler için sınırlı bir yedek kaynak (TVmaze, İngilizce) kullanılır. Gerçek IMDb puanı için isteğe bağlı OMDb anahtarı girilebilir.
 
-### 🔥 Yeni Çıkanlar
-- **Yakında Çıkacaklar** sekmesinde, listende olmasa bile önümüzdeki 30 gün içinde çıkacak popüler dizi ve filmler **Bu Hafta / Bu Ay** gruplarıyla gösterilir (TMDB)
-- Her posterin üstündeki ▶ düğmesi **fragmanı** TMDB'den bulup açar (bulunan fragman önbelleğe alınır)
-- Dönem ve tür filtresi; **Listeme Ekle** ile ekleme formu tüm bilgilerle dolu açılır, istemediklerini gizleyebilirsin
-- Poster görselleri cihazda önbelleğe alınır; ağ yavaşken veya çevrimdışıyken de görünür
-- **Yedek Al** varsayılan olarak posterleri de yedek dosyasına ekler (küçültülmüş JPEG, "Posterleri ekle" kutusundan kapatılabilir); **Geri Yükle** posterleri yeni cihazın önbelleğine de yazar
+### 📺 Dizi kartları ve detay penceresi
+- Ana kartta yalnızca özet var: poster, ad, eylem düğmeleri, durum, puan, açıklama düğmesi ve toplam ilerleme çubuğu.
+- **Posterine tıklayınca detay penceresi** açılır: sıradaki bölüm (**İzledim / geri al / Sezonu bitir**), sezon listesi, nerede izlenir, kategori ve etiketler, "Baştan izle".
+- Detay penceresinde **‹ › düğmeleri ve klavye okları** ile listedeki bir sonraki diziye geçilir; sıra, listede gördüğün sıralamayı ve süzgeci izler.
+- **3'ten fazla sezonu olan diziler** gruplara ayrılır (Sezon 1-5, 6-10…); grup başlığında toplu ilerleme ve her sezon için küçük bir doluluk çubuğu var. Sıradaki bölümün grubu açık gelir.
+- **Nerede kaldım?** notu: detayda yazdığın kısa not ("S4B7, fenerdeki sahne") ana kartta görünür.
+- Durumlar: Planlanıyor, İzleniyor, Tamamlandı ve elle seçilen **Duraklatıldı / Bırakıldı**.
+- **Biten diziler** yeşil kartta ve "Bitti" rozetiyle görünür.
+- **Açıklama** kartta kapalı gelir, düğmeyle aşağı doğru açılır.
+- Kart üstündeki küçük düğmeler: fragman, sabitle, yeni sezon kontrolü, öneriler, düzenle, sil.
 
-### 💡 Öneriler
-- Her kartta 💡 butonu: o yapıma **benzer dizi/filmler** (TMDB önerileri)
-- **Öneriler** sekmesi: puan verdiğiniz, bitirdiğiniz ve son izlediğiniz yapımlara göre **size özel öneriler**; birden fazla favorinizde ortak çıkanlar üstte, "X'i sevdiğin için" açıklamasıyla
-- Her önerinin posterindeki ▶ düğmesi **fragmanı** açar
-- **Listeme Ekle** ile ekleme formu tüm bilgilerle dolu açılır
-- Listenizde olanlar gösterilmez, "İlgilenmiyorum" dedikleriniz bir daha önerilmez
+### 📡 Yeni sezon takibi
+- Kartın üstündeki **çanak anten** o dizinin güncel sezon bilgisini getirir.
+- Diziler sekmesindeki **Yeni sezonlar** düğmesi bıraktıkların dışındaki **tüm dizileri tek seferde** tarar ve bulduklarını "Ekle" düğmeleriyle listeler.
+- **Haftalık otomatik kontrol** (varsayılan açık, aynı pencereden kapatılır): site açıldığında son taramanın üzerinden 7 gün geçmişse arka planda çalışır, bir şey bulursa bildirim gösterir.
+- Çıkmış sezon kendiliğinden eklenmez; "Ekle"ye basınca eklenir ve dizi **Yeni sezon** rozeti alır (o sezonu bitirene kadar durur). Elle eklenen sezonlar da rozet alır.
+- Tarihi açıklanmış sezon kartta ve takvimde görünür; tarih gelince "çıktı · Ekle"ye döner. Mevcut sezonlarda artan bölüm sayıları da güncellenir.
 
-### 📺 Dizi Takibi
-- Her dizi tek kartta, sezonlar içinde; sezon ekleme/çıkarma aynı pencereden
-- Sezon bazında bölüm ilerlemesi ve dizinin toplam ilerlemesi
-- Kartta **"Sıradaki: S2 · B5 → İzledim"** butonu ile tek tıkla bölüm işaretleme; yanında **geri alma** ve **"Sezonu bitir"** (kalan bölümleri birden işaretler, bildirimden geri alınabilir)
-- Sezon panelinde ayrıca **"Sezonu sıfırla"**
-- **3'ten fazla sezonu olan diziler** sezon gruplarına ayrılır (Sezon 1-5, 6-10…). Grup başlığında toplu ilerleme ve her sezon için doluluğunu gösteren küçük bir sütun vardır; sütuna basmak o sezonu açar. Sıradaki bölümün olduğu grup kendiliğinden açık gelir.
-- Durumlar: Planlanıyor, İzleniyor, Tamamlandı ve elle seçilen **Duraklatıldı / Bırakıldı**
-- Biten dizilerde **"Baştan izle"**: ilerlemeyi sıfırlar, tekrar izleme sayacını artırır (geri alınabilir)
-- Platform, puan, açıklama, poster, çıkış tarihi, fragman, kategori ve etiketler
+### ⏳ Çıkışa kalan süre
+- Çıkmamış film ve dizilerin posterinde **"12 gün kaldı", "3 ay kaldı"** gibi bir rozet çıkar; dizilerde yeni sezonun tarihi de sayılır ("S3 · 40 gün kaldı").
+- 30 gün kalınca turuncu, son 7 günde kırmızıya döner.
 
-### 🎬 Film Takibi
-- "İzlendi" işaretleyici, izleme tarihi otomatik kaydedilir
-- **Platform** alanı (otomatik doldurmada TMDB'nin Türkiye yayın bilgisinden gelir)
-- **Poster üstünde fragman:** imleci posterin üzerinde 2 saniye tutunca fragman sessizce posterin yerinde oynar, imleç ayrılınca durur (dokunmatik ekranlarda devre dışı)
-- İzlenmiş filmlerde **"Tekrar izledim"** düğmesi
-- Puan, açıklama, poster, çıkış tarihi (kartta yıl olarak da görünür), fragman, kategori ve etiketler
+### 🎬 Film kartları
+- Dizi kartlarıyla aynı düzen: posterine tıklayınca detay penceresi açılır.
+- **Poster üstünde fragman önizlemesi:** imleci 2 saniye posterin üstünde tutunca fragman sessizce oynar (dokunmatik ekranlarda kapalı).
+- İzlenen filmler yeşil kartta ve "İzlendi" rozetiyle; detayda **"Tekrar izledim"**.
 
-### ⭐ Kişisel Bilgiler
-- **Benim Puanım** (0-10), **Notum** ve **Tekrar izleme** sayısı; "Benim Puanım"a göre sıralama
-- **Sabitleme:** kartın raptiye düğmesiyle istediğin yapımı listenin en üstüne tutturursun. Sabitlenenler listenin üstünde **kompakt bir şeritte yan yana** durur: poster, durum, puan, ilerleme ve "sıradaki bölüm" düğmesi. Kartlar aynı boyda olduğu için aralarında boşluk kalmaz; poster veya başlığa tıklayınca **kartın tam hâli bir pencerede** açılır (sezonlar, açıklama, bölüm işaretleme dahil; pencere açıkken yaptığın değişiklikler anında yansır).
+### 💡 Öneriler ve "Sırada ne var?"
+- Karttaki 💡 düğmesi o yapımın **temalarını** (TMDB anahtar kelimeleri, Türkçeleştirilmiş) çip olarak gösterir.
+- **Nokta atışı:** her temanın yapımlarını toplayıp kaynak yapımla en çok ortak teması olanları başa koyar; nadir temalar daha belirleyici sayılır. Kartlarda "4/6 ortak tema" göstergesi var.
+- Temaları birlikte seçebilirsin (ör. Zaman yolculuğu + Paralel evren): yalnızca hepsini taşıyanlar kalır. Dizi/Film süzgeci ve "Daha fazla göster".
+- **Benzerleri:** "bunu sevenler bunları da izledi".
+- **Öneriler sekmesi:** puan verdiğin, bitirdiğin ve son izlediğin yapımlara göre kişisel öneriler.
+- "Listeme Ekle" ekleme penceresini bilgileri dolu açar; tema üzerinden eklerken tema adı etiket olarak önerilir.
 
-### 📡 Nerede İzlenir
-- Kartlarda TMDB'nin Türkiye verisine göre **abonelikte / kiralık / satın alma** seçenekleri
-- Yayın hakları değiştiği için "Eksikleri Tamamla" bu listeyi her çalıştığında tazeler
+### 🔖 Sonra izle kuyruğu
+- Öneri kartlarındaki yer imi düğmesiyle beğendiklerini **Öneriler sekmesinin üstündeki kuyruğa** at, oklarla sırala.
+- Listene eklediğin yapım kuyruktan kendiliğinden düşer.
+- **Ne izlesem?** penceresinde "Sonra izle kuyruğundan" seçilebilir.
+- Kuyruk Gist senkronuyla diğer cihazlara geçer.
 
 ### 🎲 Ne izlesem?
-- Üst çubuktaki düğme, **bitirmediğin** dizi ve filmler arasından sana bir tane seçer
-- Tür (dizi/film), kategori, platform, süre ve "sadece başladıklarım" filtreleri
-- Puanı yüksek ve yarıda kalmış yapımlar biraz daha sık çıkar; sonuç kartından bölümü/filmi **izledim** yapabilir veya kartı açabilirsin
+- Bitirmediğin dizi ve filmler (ya da kuyruğun) arasından bir tane seçer.
+- Tür, kategori, platform, süre ve "sadece başladıklarım" süzgeçleri; puanı yüksek ve yarıda kalan yapımlar biraz daha sık çıkar.
 
-### 🔍 Arama, Filtreleme ve Sıralama
-- Ada, açıklamaya, platforma, etikete ve kategoriye göre **Türkçe harf duyarlı** arama
-- Duruma, kategoriye ve **platforma** göre filtreleme (platform listesi verinden üretilir, seçim hatırlanır)
-- **Arama kutusunda filtre:** `y:2008`, `y:2000-2010`, `platform:netflix`, `kategori:dram`, `etiket:"bilim kurgu"`, `puan:>8`, `benim:>7`, `durum:izleniyor`, `tekrar:>0` — serbest metinle birlikte kullanılabilir
-- Sıralama: Son İzlenen, En Yeni/En Eski Eklenen, A-Z, Z-A, IMDB puanı, Benim Puanım, Çıkış Tarihi (seçim hatırlanır)
+### 📅 Yakında Çıkacaklar ve takvim
+- Yaklaşan çıkışlar ve yeni sezonlar **Bu hafta / Bu ay / Sonrası** gruplarıyla; **aylık takvim görünümü**.
+- **Takvime aktar:** çıkış tarihlerini telefon ya da bilgisayar takvimine .ics dosyası olarak aktarır (1 gün önce hatırlatmalı).
+- **Takvim aboneliği:** .ics dosyası senkron Gist'ine yazılır, takvim uygulaman kendiliğinden güncellenen sabit bir adrese abone olur. Bağlantıyı bilen yapım adlarını ve tarihleri görebilir; puan, not ve izleme durumu bu dosyaya yazılmaz.
+- **Yeni Çıkanlar:** listende olmasa bile önümüzdeki 30 gün içinde çıkacak popüler yapımlar (TMDB).
 
-### 📅 Diğer Sekmeler
-- **Yakında Çıkacaklar:** yeni sezonlar dahil yaklaşan çıkışlar (bu hafta / bu ay / sonrası), **aylık takvim görünümü** ve çıkış tarihlerini telefon/bilgisayar takvimine aktaran **.ics** dosyası (1 gün önce hatırlatmalı)
-- **Takvim aboneliği:** .ics dosyası senkron Gist'ine yazılır, takvim uygulamanın kendi güncellediği sabit bir adres verir (bağlantıyı bilen yapım adlarını ve tarihlerini görebilir; puan, not ve izleme durumu bu dosyaya yazılmaz)
-- **Fragmanlar:** tüm fragmanlar tek yerde; üstüne gelince önizleme, tıklayınca tam ekran
-- **Kategoriler / Etiketler:** oluşturma, düzenleme, silme, birleştirme
-- **İstatistikler:** izlenen bölüm, tamamlanan dizi, kategori ve platform dağılımı, en sevdikleriniz, son izlenenler
-- **Yıllık Özet:** seçtiğin yılda izlediğin bölüm/film sayısı, toplam süre, en çok izlediğin türler ve platformlar, o yılın favorileri
+### 🔍 Arama, süzgeç ve sıralama
+- Ada, açıklamaya, platforma, etikete ve kategoriye göre **Türkçe harf duyarlı** arama.
+- **Arama kutusunda süzgeç:** `y:2008`, `y:2000-2010`, `platform:netflix`, `kategori:dram`, `etiket:"bilim kurgu"`, `puan:>8`, `benim:>7`, `durum:izleniyor`, `tekrar:>0`; serbest metinle birlikte kullanılabilir.
+- Durum düğmelerinde sayılar ("İzleniyor 12"), kategori ve platform süzgeçleri.
+- Sıralama: Son İzlenen, **Bitmeye En Yakın**, En Yeni/En Eski Eklenen, A-Z, Z-A, IMDb puanı, Benim Puanım, Çıkış Tarihi. Seçim hatırlanır; sıralama kartlarda **satır satır, soldan sağa** okunur.
 
-### 🛠️ Kullanım Kolaylıkları
-- **Toplu düzenleme:** seçili kayıtlara kategori/etiket ekleme veya kaldırma
-- **Veri Bakımı:** yinelenen kayıtları birleştirir, eksik bilgileri, silinmiş kategorilere bağlı kayıtları, listede olmayan/kullanılmayan etiketleri ve bölüm sayısı girilmemiş sezonları bulup düzeltir
-- **Sürüm geçmişi:** toplu veya geri alınamayan işlemlerden önce verinin kopyası alınır, son 5 kopya "Bakım" penceresinden geri yüklenebilir
-- **Yedek hatırlatması:** hiç yedek alınmadıysa veya son yedeğin üzerinden 30 gün geçtiyse uyarı (7 gün ertelenebilir)
-- **Silmeyi geri al** bildirimi
-- **Klavye kısayolları:** `/` aramaya odaklanır, `n` yeni dizi/film ekler, `Esc` pencereyi kapatır
-- **Görünüm:** açık/koyu tema ve 6 renk teması (Mor, Okyanus, Gün Batımı, Orman, Gece Yarısı, Kiraz); başlıktaki palet düğmesinden seçilir, bu tarayıcıda saklanır
-- 1-2-3 sütun, Grid/Masonry yerleşim ve poster oranı (Orijinal, 2:3, 16:9, Kare) seçimi
-- Uzun açıklamalar kartı taşırmaz: kart içinde kaydırılır (kenardaki gölge devamı olduğunu gösterir)
-- **PWA:** telefona uygulama gibi kurulabilir, çevrimdışı açılır
+### ⭐ Kişisel bilgiler
+- **Benim puanım** (0-10), **notum** ve **tekrar izleme** sayısı.
+- **Sabitleme:** raptiye düğmesiyle istediğin yapımı listenin üstündeki kompakt şeride tuttur; şeritten tek tıkla bölüm işaretlenir.
+- **Nerede izlenir:** TMDB'nin Türkiye verisine göre abonelik, kiralık ve satın alma seçenekleri (detayda).
 
-## Kurulum ve İlk Ayarlar
+### 📊 İstatistikler ve yıllık özet
+- İzlenen bölüm, tamamlanan dizi, kategori ve platform dağılımı, en sevdiklerin, son izlenenler.
+- **Yıllık özet:** seçtiğin yılda izlediğin bölüm ve film sayısı, toplam süre, türler, platformlar ve yılın favorileri.
+- **Görsel indir:** yıllık özeti, aylara göre grafik ve en çok izlediklerinle birlikte paylaşılabilir bir PNG olarak indirir.
 
-Kurulum gerekmez; [canlı sürümü](https://nurhatmentes.github.io/Series-Film-Checklist/) tarayıcıda açmanız yeterli. Telefonda tarayıcı menüsünden **"Ana ekrana ekle"** ile uygulama gibi kurabilirsiniz.
+### 🛠️ Kullanım kolaylıkları
+- **Görünüm:** 1, 2, 3 sütun ya da **küçük kartlar** (geniş ekranda en fazla 5 yan yana, telefonda 2); Grid veya Masonry yerleşim; poster oranı (Orijinal, 2:3, 16:9, Kare). Seçimler hatırlanır.
+- **Renk temaları:** açık/koyu tema ve 6 renk (Mor, Okyanus, Gün Batımı, Orman, Gece Yarısı, Kiraz).
+- Büyük listelerde kartlar **kaydırdıkça** yüklenir.
+- **Toplu düzenleme:** seçili kayıtlara kategori veya etiket ekleme/kaldırma.
+- **Veri bakımı:** yinelenen kayıtları birleştirir, eksik bilgileri ve kullanılmayan etiketleri bulur.
+- **Sürüm geçmişi:** toplu ya da geri alınamayan işlemlerden önce verinin kopyası alınır; son 5 kopya geri yüklenebilir.
+- **Yedek hatırlatması** (30 günde bir), **silmeyi geri al** bildirimi.
+- **Klavye kısayolları:** `/` aramaya odaklanır, `n` yeni kayıt ekler, `Esc` pencereyi kapatır, detayda `←` `→` önceki/sonraki.
+- **PWA:** telefona uygulama gibi kurulur, çevrimdışı açılır; posterler cihazda önbelleğe alınır.
+
+## Başlarken
+
+Kurulum gerekmez; [canlı sürümü](https://nurhatmentes.github.io/Series-Film-Checklist/) tarayıcıda açman yeterli. Telefonda tarayıcı menüsündeki **"Ana ekrana ekle"** ile uygulama gibi kurabilirsin.
 
 ### 1. Otomatik doldurma için TMDB anahtarı (ücretsiz)
-1. [themoviedb.org](https://www.themoviedb.org/signup) üzerinde hesap açın
-2. [Ayarlar → API](https://www.themoviedb.org/settings/api) sayfasından kişisel kullanım için anahtar isteyin
-3. **Detaylar** sekmesindeki **API Anahtarı**'nı kopyalayın
-4. Uygulamada sağ üstteki **⚙** simgesine tıklayın, anahtarı yapıştırın ve **Kaydet ve Test Et**'e basın
+1. [themoviedb.org](https://www.themoviedb.org/signup) üzerinde hesap aç.
+2. [Ayarlar → API](https://www.themoviedb.org/settings/api) sayfasından kişisel kullanım için anahtar iste.
+3. **Detaylar** sekmesindeki **API Anahtarı**'nı kopyala.
+4. Uygulamada sağ üstteki **⚙** simgesine tıkla, anahtarı yapıştır ve **Kaydet ve Test Et**'e bas.
 
-Gerçek IMDb puanı için isteğe bağlı olarak [OMDb](https://www.omdbapi.com/apikey.aspx) anahtarı da girebilirsiniz; yoksa TMDB kullanıcı puanı yazılır.
+Otomatik doldurma, öneriler, tema gezgini, yeni sezon kontrolü ve "nerede izlenir" bu anahtarla çalışır.
 
-### 2. Cihazlar arası senkronizasyon (isteğe bağlı)
-**Otomatik Senkronizasyon (önerilen):** Verileriniz GitHub hesabınızdaki gizli bir gist'te tutulur.
-1. Üstteki **Senkronizasyon** butonuna tıklayın
-2. Penceredeki bağlantıdan **"gist" izinli** bir GitHub anahtarı oluşturun (süreyi "No expiration" seçebilirsiniz)
-3. Anahtarı yapıştırıp **Bağlan**'a basın; diğer cihazlarda da aynı anahtarı girin
+### 2. Cihazlar arası senkron (isteğe bağlı)
+**Otomatik senkron (önerilen):** Verilerin kendi GitHub hesabındaki gizli bir gist'te tutulur.
+1. Üstteki **Senkronizasyon** düğmesine tıkla.
+2. Penceredeki bağlantıdan **yalnızca "gist" izinli** bir GitHub anahtarı oluştur.
+3. Anahtarı yapıştırıp **Bağlan**'a bas; diğer cihazlarda da aynı anahtarı gir.
 
-Sonrasında her değişiklik birkaç saniye içinde buluta yazılır; uygulama açılınca, sekmeye dönünce ve açık kaldığı sürece 2 dakikada bir güncel hali alınır. İki cihazda yapılan farklı değişiklikler birleştirilir, silinenler her yerden silinir. Bağlıyken butondaki yeşil nokta yanar.
+Her değişiklik birkaç saniye içinde buluta yazılır; uygulama açılınca, sekmeye dönünce ve açık kaldığı sürece 2 dakikada bir güncel hâli alınır. İki cihazda yapılan farklı değişiklikler birleştirilir, silinenler her yerden silinir. Sonra izle kuyruğunda ise en son değiştirilen cihazın kuyruğu geçerli olur.
 
-**Alternatif - Doğrudan eşleştirme (QR):** İki cihaz aynı anda açıkken hesapsız, tek seferlik aktarım. Bir cihazda **Kod Üret**, diğerinde **QR Tara**; cevap kodunu ilk cihaza verip **Bağlan**.
+**Doğrudan eşleştirme (QR):** İki cihaz aynı anda açıkken hesapsız, tek seferlik aktarım. Bir cihazda **Kod Üret**, diğerinde **QR Tara**; cevap kodunu ilk cihaza verip **Bağlan**.
 
-## Veri Güvenliği
+## Veri güvenliği
 
 ### Nerede saklanır?
-- Tüm veriler **tarayıcınızın yerel depolamasında (localStorage)** saklanır; bir sunucuya gönderilmez
-- Otomatik senkronizasyonu açarsanız bir kopyası **kendi GitHub hesabınızdaki gizli gist**'te tutulur
-- Uygulama internet bağlantısı olmadan da açılır (otomatik doldurma, öneriler ve senkron için internet gerekir)
+- Tüm veriler **tarayıcının yerel depolamasında** (localStorage) tutulur; bir sunucuya gönderilmez.
+- Otomatik senkronu açarsan bir kopyası **kendi GitHub hesabındaki gizli gist**'te durur.
+- Uygulama internetsiz de açılır; otomatik doldurma, öneriler ve senkron için internet gerekir.
 
 ### API anahtarları
-- TMDB, OMDb ve GitHub anahtarları **sadece o cihazın tarayıcısında** (`tmdbKey`, `omdbKey`, `gistToken`) tutulur
-- Repoya, yedek dosyasına, buluttaki gist'e veya diğer cihazlara **gönderilmez**; her cihazda ayrıca girilir
-- Şifrelenmiş değildir: aynı tarayıcı profiline erişen biri görebilir. `nurhatmentes.github.io` altındaki diğer GitHub Pages siteleri de aynı depoyu paylaşır
-- GitHub anahtarı yalnızca "gist" iznine sahiptir; repolarınıza erişemez. Şüphe halinde anahtarı sağlayıcının sitesinden iptal edip yenisini oluşturun
+- TMDB, OMDb ve GitHub anahtarları **yalnızca o cihazın tarayıcısında** tutulur; repoya, yedek dosyasına, gist'e ya da diğer cihazlara gönderilmez.
+- Şifrelenmiş değildir: aynı tarayıcı profiline erişen biri görebilir. `nurhatmentes.github.io` altındaki diğer GitHub Pages siteleri de aynı depoyu paylaşır.
+- GitHub anahtarı yalnızca "gist" iznine sahip olmalı; repolarına erişemez. Şüphe hâlinde anahtarı sağlayıcının sitesinden iptal edip yenisini oluştur.
 
 ### Yedekleme
-- **Yedek Al** ile tüm verileriniz tarihli bir JSON dosyası olarak indirilir (isteğe bağlı olarak posterler de dosyaya gömülür, izleme günlüğü dahildir)
-- **Dosya Yükle** ile geri yüklenir (yüklemeden önce onay istenir, mevcut veriler tarayıcıda ayrıca saklanır)
-- Eski sürümün yedekleri de okunur ve yeni formata otomatik dönüştürülür
+- **Yedek Al:** tüm verilerini (izleme günlüğü ve sonra izle kuyruğu dahil) tarihli bir JSON dosyası olarak indirir; "Posterleri ekle" açıksa küçültülmüş posterler de dosyaya gömülür.
+- **Geri Yükle:** yüklemeden önce onay ister; mevcut veriler tarayıcıda ayrıca saklanır. Eski sürümlerin yedekleri de okunur.
 
 | Risk | Çözüm |
 |------|-------|
-| Tarayıcı verileri temizlenirse | Otomatik senkronizasyon veya düzenli yedek |
-| Farklı cihazda açılırsa | Otomatik senkronizasyon, QR eşleştirme veya yedek dosyası |
-| İnternet kesilirse | Etkilenmez; değişiklikler bağlantı gelince senkronize edilir |
+| Tarayıcı verileri silinirse | Otomatik senkron ya da düzenli yedek |
+| Başka cihazda açılırsa | Otomatik senkron, QR eşleştirme ya da yedek dosyası |
+| İnternet kesilirse | Etkilenmez; değişiklikler bağlantı gelince eşitlenir |
 
 ## Geliştirme
 
 ### Proje yapısı
 ```
-index.html              Sayfa yapısı
-css/styles.css          Stiller (açık/koyu tema değişkenleri dahil)
-js/*.js                 Uygulama kodu (core, cards, forms, autofill, tracking,
-                        sync, recommendations, extras…; index.html'deki sırayla
-                        yüklenir, main.js en son)
-sw.js                   Service worker (çevrimdışı çalışma)
-manifest.webmanifest    PWA bilgileri
-icon.svg                Uygulama simgesi
-tests/app.test.mjs      jsdom ile uygulama testleri
+index.html               Sayfa yapısı
+css/styles.css           Stiller (tema değişkenleri dahil)
+css/tailwind.css         Önceden derlenmiş Tailwind (npm run build:css)
+js/                      Uygulama kodu; index.html'deki sırayla, aynı global kapsamda yüklenir
+  core.js                Ortak yardımcılar, veri modeli, görünüm, pencereler
+  upcoming.js            Yakında çıkacaklar, takvim, .ics ve abonelik, fragmanlar
+  cards.js               Dizi/film kartları, detay penceresi, poster önizlemesi
+  forms.js               Arama, ekleme/düzenleme formları, sekmeler, yedek
+  autofill.js            Otomatik doldurma (TMDB, OMDb, TVmaze)
+  tracking.js            İzleme günlüğü, sezon işlemleri, Ne izlesem, yıllık özet, bakım
+  sync.js                Senkron: P2P ve GitHub Gist
+  recommendations.js     Öneriler, tema gezgini, yeni çıkanlar
+  sorting.js             Sıralama
+  extras.js              Sonra izle kuyruğu, yeni sezon taraması, kaydırdıkça yükleme…
+  main.js                Uygulamayı başlatır (en son yüklenir)
+sw.js                    Service worker (çevrimdışı çalışma)
+manifest.webmanifest     PWA bilgileri
+tests/app.test.mjs       jsdom ile uygulama testleri
+docs/screenshots/        README görselleri
 ```
 
-Uygulama kodu için derleme adımı yoktur; Font Awesome ve QR kütüphaneleri CDN'den yüklenir. Tailwind stilleri `css/tailwind.css` olarak önceden derlenmiş gelir; `index.html` veya `js/` dosyalarında yeni bir Tailwind sınıfı kullanırsan `npm run build:css` çalıştırıp çıkan dosyayı da commit'le (CI bunu kontrol eder).
+Uygulama kodu için derleme adımı yoktur; Font Awesome ve QR kütüphaneleri CDN'den yüklenir. `index.html` ya da `js/` dosyalarında yeni bir Tailwind sınıfı kullanırsan `npm run build:css` çalıştırıp çıkan `css/tailwind.css`'i de commit'le (CI bunu denetler).
 
 ### Yerelde çalıştırma
-Service worker ve kamera `file://` altında çalışmadığı için basit bir sunucu kullanın:
+Service worker ve kamera `file://` altında çalışmadığı için basit bir sunucu kullan:
 ```bash
 python -m http.server 8000
 ```
-Ardından `http://localhost:8000` adresini açın.
+Ardından `http://localhost:8000` adresini aç.
 
 ### Testler
 ```bash
 npm install
 npm test
 ```
-Testler veri dönüşümü, Türkçe arama, XSS koruması, senkron birleştirme, P2P parçalı aktarım, bulut senkronu ve önerileri kapsar. CI her push'ta testleri ve `htmlhint` kontrolünü çalıştırır.
+Testler `js/` dosyalarını index.html'deki sırayla jsdom içinde çalıştırır; veri dönüşümü, Türkçe arama, XSS koruması, senkron birleştirme, sezon işlemleri, yeni sezon kontrolü, tema gezgini, sonra izle kuyruğu ve kart davranışlarını kapsar. CI her push'ta tüm JS dosyalarının sözdizimini, testleri, `htmlhint`'i ve Tailwind çıktısının güncelliğini denetler.
 
 ### Yayınlama
-`main` dalına her push'ta GitHub Actions siteyi GitHub Pages'e yayınlar. CSS veya JS değiştiğinde, tarayıcıların eski dosyada takılı kalmaması için `index.html` içindeki iki `?v=` etiketini ve `sw.js` içindeki `CACHE` adını **aynı yeni değere** güncelleyin.
+`main` dalına her push'ta GitHub Actions siteyi GitHub Pages'e yayınlar. CSS ya da JS değiştiğinde, tarayıcıların eski dosyada takılı kalmaması için `index.html` içindeki tüm `?v=` etiketlerini ve `sw.js` içindeki önbellek adını **aynı yeni değere** güncelle.
 
-## Sürüm Notları
+## Sürüm notları
+
+### v2.5.0
+- **Kart yeniden tasarımı:** simge satırı, posterden açılan detay penceresi, biten dizi/izlenen film için yeşil kart ve rozet, açılır açıklama, küçük kart görünümü (en fazla 5 sütun), satır satır sıralama
+- **Yeni sezon takibi:** kart başına, toplu ve haftalık otomatik kontrol; "Yeni sezon" rozeti; posterde çıkışa kalan süre
+- **Sırada ne var?:** tema gezgini, nokta atışı puanlama, çoklu tema seçimi
+- **Sonra izle kuyruğu** (Gist senkronlu), **nerede kaldım** notu, detayda önceki/sonraki
+- Durum sayıları, "Bitmeye En Yakın" sıralaması, yıllık özet görseli, kaydırdıkça yükleme
+- Uygulama kodu tek dosyadan sıralı modüllere bölündü
 
 ### v2.4.0
-- **Sezon grupları:** çok sezonlu dizilerde açılır gruplar, toplu ilerleme ve sezon sütunları
-- Yakında Çıkacaklar, Öneriler ve "Ne izlesem?" kartlarında **kaydırılabilir açıklamalar**
-- **6 renk teması** ve yeni Görünüm penceresi; arayüzdeki sabit mor tonlar tema değişkenlerine bağlandı
+- Sezon grupları, kaydırılabilir açıklamalar, 6 renk teması
 
 ### v2.3.0
-- **Tekrar izleme sayacı**; dizilerde "Baştan izle", filmlerde "Tekrar izledim"
-- **Arama içinde filtreler** (`y:`, `platform:`, `kategori:`, `etiket:`, `puan:`, `durum:`, `tekrar:`)
-- **Sabitleme:** seçili kayıtlar listenin üstünde kalır
-- **Nerede izlenir:** TMDB'nin Türkiye verisinden abonelik/kiralık/satın alma listesi
-- **Takvim aboneliği:** Gist üzerinden kendi güncellenen .ics adresi
+- Tekrar izleme sayacı, arama içinde süzgeçler, sabitleme, nerede izlenir, takvim aboneliği
 
 ### v2.2.0
-- **Ne izlesem?**: bitirmediklerin arasından filtreli, ağırlıklı rastgele öneri
-- **Takvim görünümü** ve **.ics dışa aktarma**; **platform filtresi** (filmlere platform alanı eklendi)
-- **Yıllık Özet** ve izleme günlüğü (bölüm bazında kayıt; yedek dosyasına dahil)
-- **Veri Bakımı**, **sürüm geçmişi** ve **yedek hatırlatması**
-- Sezonu bitirme / sıfırlama / son bölümü geri alma düğmeleri
-- Kayıtlara süre (runtime) alanı
+- Ne izlesem?, takvim görünümü ve .ics, platform süzgeci, yıllık özet ve izleme günlüğü, veri bakımı, sürüm geçmişi, yedek hatırlatması
 
 ### v2.1.0
-- **Yeni Çıkanlar** bölümü, derlenmiş Tailwind, poster önbelleği ve yedeğe poster gömme
-- Öneri ve yeni çıkanlar kartlarından fragman oynatma
+- Yeni Çıkanlar, derlenmiş Tailwind, poster önbelleği ve yedeğe poster gömme
 
 ### v2.0.0
-- **Otomatik doldurma** (TMDB/TVmaze) ve mevcut kayıtlar için toplu eksik tamamlama
-- **Öneriler**: kart bazında benzerler ve kişisel öneri sekmesi
-- **Otomatik bulut senkronizasyonu** (GitHub Gist); QR eşleştirme kısa kodlarla yeniden yazıldı, büyük veri artık parçalı ve sıkıştırılmış gönderiliyor
-- Yeni veri modeli: her dizi tek kayıt, sezonlar içinde (eski veriler otomatik dönüştürülür)
-- Duraklatıldı/Bırakıldı durumu, sıradaki bölüm butonu, kişisel puan ve not, İstatistikler sekmesi, silmeyi geri alma, klavye kısayolları, PWA
-- Kartlarda çıkış yılı, yeniden tasarlanmış başlık çubuğu, uyumlu açık/koyu tema
-- Düzeltmeler: dizi adı değiştirme, senkron döngüsü, yedek yükleme, durum filtresi, Türkçe arama, istatistikler, form sıfırlama, poster oranı, YouTube 153 hatası, mobil taşmalar, XSS
+- Otomatik doldurma, öneriler, otomatik bulut senkronu, sezonlu yeni veri modeli, PWA, İstatistikler sekmesi ve çok sayıda düzeltme
 
-### v1.4.0
-- Son izlenen dizi ve filmlerin üste taşınması (`lastWatchedAt`), sekmeler arası canlı güncelleme
-
-### v1.3.0
-- Çıkış tarihi rozetleri (Yayında, Bugün, 1-7 gün, 8-30 gün, 30+ gün)
-
-### v1.2.0
-- IMDB puanı, açıklama ve poster linki alanları
+### v1.x
+- Son izlenenlerin üste taşınması, çıkış tarihi rozetleri, IMDb puanı, açıklama ve poster alanları

@@ -25,7 +25,7 @@ jobs:
       - name: Collect site files
         run: |
           mkdir -p _site
-          cp -r index.html css js sw.js manifest.webmanifest icon.svg _site/
+          cp -r index.html css js sw.js manifest.webmanifest icon.svg icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png _site/
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact

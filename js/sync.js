@@ -1,4 +1,4 @@
-// İzleme Takip — Senkronizasyon: P2P ve GitHub Gist.
+// İzlek — Senkronizasyon: P2P ve GitHub Gist.
 // Dosyalar index.html içindeki sırayla, aynı global kapsamda yüklenir.
 
 // =====================================================================
@@ -169,7 +169,7 @@ function receivePeerPayload(payload) {
 // Her değişiklikten sonra ve uygulama açılınca otomatik birleştirilir.
 // =====================================================================
 const GIST_FILE = 'izleme-takip-data.json';
-const GIST_DESCRIPTION = 'İzleme Takip verileri (otomatik senkron - silmeyin)';
+const GIST_DESCRIPTION = 'İzlek verileri (otomatik senkron - silmeyin)';
 let cloudSyncHealthy = false;
 let cloudSyncTimer = null;
 let cloudSyncRunning = false;

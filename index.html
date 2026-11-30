@@ -4,14 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>İzleme Takip Uygulaması</title>
+    <title>İzlek — dizi ve film takibi</title>
     <meta name="theme-color" content="#6366f1">
     <!-- YouTube oynatıcısının sayfa adresini görebilmesi için (Hata 153 önlemi) -->
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta name="description" content="Dizilerinizi ve filmlerinizi akıllıca takip edin">
+    <meta name="description" content="İzlek: dizi ve filmlerinin izini sür. Kaldığın bölüm, yeni sezonlar, öneriler ve sonra izle kuyruğu tek yerde.">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="icon.svg">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <script>
         // Tailwind "dark:" sınıfları uygulamadaki tema butonunu takip etsin (işletim sistemini değil).
         // Renk teması da burada uygulanır: sayfa çizilmeden önce doğru zeminle açılsın.
@@ -25,9 +25,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Sürüm etiketi: her yayında değiştirin (sw.js içindeki CACHE ile aynı tutun) -->
-    <link rel="stylesheet" href="css/styles.css?v=20261130-1">
+    <link rel="stylesheet" href="css/styles.css?v=20261130-2">
     <!-- Tailwind, `npm run build:css` ile derlenir (tailwind.config.js). Eskiden CDN betiği sayfaya en sona stil eklediği için bu satır styles.css'ten SONRA gelmeli. -->
-    <link rel="stylesheet" href="css/tailwind.css?v=20261130-1">
+    <link rel="stylesheet" href="css/tailwind.css?v=20261130-2">
 </head>
 
 <body class="bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900 min-h-screen">
@@ -35,8 +35,8 @@
         <!-- Header -->
         <header class="app-header">
             <div class="app-brand">
-                <h1>🎬 İzleme Takip</h1>
-                <p>Dizilerinizi ve filmlerinizi akıllıca takip edin</p>
+                <h1><img src="icon.svg" alt="" class="brand-mark" width="48" height="48"><span class="brand-name">izlek</span></h1>
+                <p>Dizi ve filmlerinin izini sür</p>
             </div>
             <div class="header-actions">
                 <button type="button" id="openSyncModal" class="header-btn header-btn-wide" title="Cihazlar arası senkronizasyon" aria-label="Senkronizasyon">
@@ -1427,17 +1427,17 @@
 
 
     <!-- Uygulama kodu: dosyalar bu sırayla yüklenir, main.js en sonda -->
-    <script src="js/core.js?v=20261130-1"></script>
-    <script src="js/upcoming.js?v=20261130-1"></script>
-    <script src="js/cards.js?v=20261130-1"></script>
-    <script src="js/forms.js?v=20261130-1"></script>
-    <script src="js/autofill.js?v=20261130-1"></script>
-    <script src="js/tracking.js?v=20261130-1"></script>
-    <script src="js/sync.js?v=20261130-1"></script>
-    <script src="js/recommendations.js?v=20261130-1"></script>
-    <script src="js/sorting.js?v=20261130-1"></script>
-    <script src="js/extras.js?v=20261130-1"></script>
-    <script src="js/main.js?v=20261130-1"></script>
+    <script src="js/core.js?v=20261130-2"></script>
+    <script src="js/upcoming.js?v=20261130-2"></script>
+    <script src="js/cards.js?v=20261130-2"></script>
+    <script src="js/forms.js?v=20261130-2"></script>
+    <script src="js/autofill.js?v=20261130-2"></script>
+    <script src="js/tracking.js?v=20261130-2"></script>
+    <script src="js/sync.js?v=20261130-2"></script>
+    <script src="js/recommendations.js?v=20261130-2"></script>
+    <script src="js/sorting.js?v=20261130-2"></script>
+    <script src="js/extras.js?v=20261130-2"></script>
+    <script src="js/main.js?v=20261130-2"></script>
 </body>
 
 </html>

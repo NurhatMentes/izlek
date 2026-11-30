@@ -1,4 +1,4 @@
-// İzleme Takip — Öneriler, tema gezgini, yeni çıkanlar.
+// İzlek — Öneriler, tema gezgini, yeni çıkanlar.
 // Dosyalar index.html içindeki sırayla, aynı global kapsamda yüklenir.
 
 // =====================================================================

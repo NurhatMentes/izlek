@@ -1,4 +1,4 @@
-// İzleme Takip — Sıralama.
+// İzlek — Sıralama.
 // Dosyalar index.html içindeki sırayla, aynı global kapsamda yüklenir.
 
 // Sorting functions

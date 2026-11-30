@@ -1,4 +1,4 @@
-// İzleme Takip — Sonra izle kuyruğu, sayılar, kaydırdıkça yükleme, notlar, detayda gezinme, sezon taraması, yıllık özet görseli.
+// İzlek — Sonra izle kuyruğu, sayılar, kaydırdıkça yükleme, notlar, detayda gezinme, sezon taraması, yıllık özet görseli.
 // Dosyalar index.html içindeki sırayla, aynı global kapsamda yüklenir.
 
 // =====================================================================
@@ -547,7 +547,7 @@ function drawYearSummaryCard(summary) {
 
     ctx.fillStyle = 'rgba(255,255,255,0.7)';
     ctx.font = font(600, 34);
-    ctx.fillText('İZLEME TAKİP · YILLIK ÖZET', 96, 140);
+    ctx.fillText('İZLEK · YILLIK ÖZET', 96, 140);
     ctx.fillStyle = '#ffffff';
     ctx.font = font(800, 220);
     ctx.fillText(String(summary.year), 88, 360);
@@ -619,7 +619,7 @@ function drawYearSummaryCard(summary) {
 
     ctx.fillStyle = 'rgba(255,255,255,0.45)';
     ctx.font = font(500, 26);
-    ctx.fillText('nurhatmentes.github.io/Series-Film-Checklist', 96, H - 34);
+    ctx.fillText('nurhatmentes.github.io/izlek', 96, H - 34);
     return canvas;
 }
 
@@ -679,7 +679,7 @@ function downloadYearSummaryImage() {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `izleme-ozeti-${year}.png`;
+        a.download = `izlek-ozet-${year}.png`;
         document.body.appendChild(a);
         a.click();
         a.remove();

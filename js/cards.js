@@ -1,4 +1,4 @@
-// İzleme Takip — Dizi/film kartları, kart detayı, poster önizlemesi, kategori ve etiketler.
+// İzlek — Dizi/film kartları, kart detayı, poster önizlemesi, kategori ve etiketler.
 // Dosyalar index.html içindeki sırayla, aynı global kapsamda yüklenir.
 
 // Kart başlığının yanında çıkış yılı (varsa)

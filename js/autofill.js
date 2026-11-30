@@ -1,4 +1,4 @@
-// İzleme Takip — Otomatik doldurma: TMDB, OMDb, CollectAPI, TVmaze.
+// İzlek — Otomatik doldurma: TMDB, OMDb, CollectAPI, TVmaze.
 // Dosyalar index.html içindeki sırayla, aynı global kapsamda yüklenir.
 
 // =====================================================================

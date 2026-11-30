@@ -1,4 +1,4 @@
-// İzleme Takip — Uygulamayı başlatır (en son yüklenmeli).
+// İzlek — Uygulamayı başlatır (en son yüklenmeli).
 // Dosyalar index.html içindeki sırayla, aynı global kapsamda yüklenir.
 
 // Initialize the app

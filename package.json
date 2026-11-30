@@ -1,22 +1,22 @@
 {
-  "name": "dizi-film-checklist",
+  "name": "izlek",
   "version": "1.0.0",
-  "description": "Dizilerinizi ve filmlerinizi kolayca takip edebileceğiniz modern, kullanıcı dostu bir web uygulaması. Yerel depolama ile çalışır, verileriniz güvende kalır ve istediğiniz zaman yedek alıp geri yükleyebilirsiniz.",
+  "description": "İzlek: dizi ve filmlerinin izini sür",
   "scripts": {
     "test": "node --test tests/app.test.mjs",
     "build:css": "tailwindcss -c tailwind.config.js -i tailwind.input.css -o css/tailwind.css --minify"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/NurhatMentes/Series-Film-Checklist.git"
+    "url": "git+https://github.com/NurhatMentes/izlek.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/NurhatMentes/Series-Film-Checklist/issues"
+    "url": "https://github.com/NurhatMentes/izlek/issues"
   },
-  "homepage": "https://github.com/NurhatMentes/Series-Film-Checklist#readme",
+  "homepage": "https://nurhatmentes.github.io/izlek/",
   "devDependencies": {
     "@tailwindcss/forms": "^0.5.10",
     "@tailwindcss/typography": "^0.5.19",

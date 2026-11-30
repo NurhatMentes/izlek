@@ -1,10 +1,14 @@
-# 🎬 İzleme Takip
+<p align="center"><img src="docs/banner.png" alt="İzlek: dizi ve filmlerinin izini sür" width="100%"></p>
 
-Dizilerini ve filmlerini tek yerde takip ettiğin, kurulum gerektirmeyen bir web uygulaması. Yapımın adını yazman yeter: poster, Türkçe açıklama, puan, fragman, sezonlar ve bölüm sayıları internetten kendiliğinden gelir. Hangi bölümde kaldığını, yeni sezonun ne zaman çıkacağını ve sırada ne izleyeceğini uygulama hatırlar.
+# İzlek
+
+**Dizi ve filmlerinin izini sür.** İzlek, izlediğin dizileri ve filmleri tek yerde takip ettiğin, kurulum gerektirmeyen bir web uygulaması. Yapımın adını yazman yeter: poster, Türkçe açıklama, puan, fragman, sezonlar ve bölüm sayıları internetten kendiliğinden gelir. Hangi bölümde kaldığını, yeni sezonun ne zaman çıkacağını ve sırada ne izleyeceğini uygulama hatırlar.
+
+Adı, "izlemek" fiilinden ve "iz, yol" anlamındaki *izlek* kelimesinden geliyor: logodaki noktalar izlediklerinin izi, üçgen ise sıradaki bölüm.
 
 Verilerin tarayıcında kalır; istersen kendi GitHub hesabın üzerinden cihazların arasında eşitlenir.
 
-**Canlı sürüm:** https://nurhatmentes.github.io/Series-Film-Checklist/
+**Canlı sürüm:** https://nurhatmentes.github.io/izlek/
 
 ![Diziler sekmesi: sabitlenenler şeridi ve küçük kartlar](docs/screenshots/01-diziler.jpg)
 
@@ -135,7 +139,7 @@ Verilerin tarayıcında kalır; istersen kendi GitHub hesabın üzerinden cihazl
 
 ## Başlarken
 
-Kurulum gerekmez; [canlı sürümü](https://nurhatmentes.github.io/Series-Film-Checklist/) tarayıcıda açman yeterli. Telefonda tarayıcı menüsündeki **"Ana ekrana ekle"** ile uygulama gibi kurabilirsin.
+Kurulum gerekmez; [canlı sürümü](https://nurhatmentes.github.io/izlek/) tarayıcıda açman yeterli. Telefonda tarayıcı menüsündeki **"Ana ekrana ekle"** ile uygulama gibi kurabilirsin.
 
 ### 1. Otomatik doldurma için TMDB anahtarı (ücretsiz)
 1. [themoviedb.org](https://www.themoviedb.org/signup) üzerinde hesap aç.
@@ -165,6 +169,7 @@ Her değişiklik birkaç saniye içinde buluta yazılır; uygulama açılınca, 
 ### API anahtarları
 - TMDB, OMDb ve GitHub anahtarları **yalnızca o cihazın tarayıcısında** tutulur; repoya, yedek dosyasına, gist'e ya da diğer cihazlara gönderilmez.
 - Şifrelenmiş değildir: aynı tarayıcı profiline erişen biri görebilir. `nurhatmentes.github.io` altındaki diğer GitHub Pages siteleri de aynı depoyu paylaşır.
+- Proje eskiden **İzleme Takip** adıyla `nurhatmentes.github.io/Series-Film-Checklist` adresindeydi. Adres aynı alan adında kaldığı için o tarayıcıdaki verilerin yeni adreste de durur; telefona kurduğun uygulamayı ve yer imlerini yeni adresle yeniden eklemen yeterli.
 - GitHub anahtarı yalnızca "gist" iznine sahip olmalı; repolarına erişemez. Şüphe hâlinde anahtarı sağlayıcının sitesinden iptal edip yenisini oluştur.
 
 ### Yedekleme
@@ -198,8 +203,9 @@ js/                      Uygulama kodu; index.html'deki sırayla, aynı global k
   main.js                Uygulamayı başlatır (en son yüklenir)
 sw.js                    Service worker (çevrimdışı çalışma)
 manifest.webmanifest     PWA bilgileri
+icon.svg, icon-*.png     Uygulama simgesi (logo)
 tests/app.test.mjs       jsdom ile uygulama testleri
-docs/screenshots/        README görselleri
+docs/                    Logo (logo.svg, logo-dark.svg), README bandı ve ekran görüntüleri
 ```
 
 Uygulama kodu için derleme adımı yoktur; Font Awesome ve QR kütüphaneleri CDN'den yüklenir. `index.html` ya da `js/` dosyalarında yeni bir Tailwind sınıfı kullanırsan `npm run build:css` çalıştırıp çıkan `css/tailwind.css`'i de commit'le (CI bunu denetler).
@@ -224,6 +230,7 @@ Testler `js/` dosyalarını index.html'deki sırayla jsdom içinde çalıştır�
 ## Sürüm notları
 
 ### v2.5.0
+- **Yeni ad ve logo: İzlek.** Site adresi `nurhatmentes.github.io/izlek` oldu
 - **Kart yeniden tasarımı:** simge satırı, posterden açılan detay penceresi, biten dizi/izlenen film için yeşil kart ve rozet, açılır açıklama, küçük kart görünümü (en fazla 5 sütun), satır satır sıralama
 - **Yeni sezon takibi:** kart başına, toplu ve haftalık otomatik kontrol; "Yeni sezon" rozeti; posterde çıkışa kalan süre
 - **Sırada ne var?:** tema gezgini, nokta atışı puanlama, çoklu tema seçimi

@@ -1,4 +1,4 @@
-// İzleme Takip — Yakında çıkacaklar, takvim, .ics ve takvim aboneliği, fragmanlar sekmesi.
+// İzlek — Yakında çıkacaklar, takvim, .ics ve takvim aboneliği, fragmanlar sekmesi.
 // Dosyalar index.html içindeki sırayla, aynı global kapsamda yüklenir.
 
 // =====================================================================
@@ -120,7 +120,7 @@ function buildIcs(entries) {
         'PRODID:-//Izleme Takip//TR',
         'CALSCALE:GREGORIAN',
         'METHOD:PUBLISH',
-        'X-WR-CALNAME:İzleme Takip'
+        'X-WR-CALNAME:İzlek'
     ];
     entries.forEach((entry, index) => {
         const start = parseLocalDate(entry.date);
@@ -135,7 +135,7 @@ function buildIcs(entries) {
             `DTSTART;VALUE=DATE:${icsDate(start)}`,
             `DTEND;VALUE=DATE:${icsDate(end)}`,
             `SUMMARY:${icsEscape(summary)}`,
-            `DESCRIPTION:${icsEscape(entry.type === 'series' ? 'Dizi' : 'Film')} · İzleme Takip`,
+            `DESCRIPTION:${icsEscape(entry.type === 'series' ? 'Dizi' : 'Film')} · İzlek`,
             'BEGIN:VALARM',
             'TRIGGER:-P1D',
             'ACTION:DISPLAY',
@@ -171,7 +171,7 @@ function exportUpcomingIcs() {
         showToast('Takvime aktarılacak, tarihi gelecekte olan bir kayıt yok.');
         return;
     }
-    downloadBlob(new Blob([buildIcs(entries)], { type: 'text/calendar;charset=utf-8' }), 'izleme-takip-cikislar.ics');
+    downloadBlob(new Blob([buildIcs(entries)], { type: 'text/calendar;charset=utf-8' }), 'izlek-cikislar.ics');
     showToast(`${entries.length} çıkış tarihi .ics dosyasına aktarıldı.`);
 }
 

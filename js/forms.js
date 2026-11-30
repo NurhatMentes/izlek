@@ -1,4 +1,4 @@
-// İzleme Takip — Arama, ekleme/düzenleme formları, sekmeler, yedek, cihazdan cihaza aktarım.
+// İzlek — Arama, ekleme/düzenleme formları, sekmeler, yedek, cihazdan cihaza aktarım.
 // Dosyalar index.html içindeki sırayla, aynı global kapsamda yüklenir.
 
 // =====================================================================
@@ -926,7 +926,7 @@ document.getElementById('exportData').addEventListener('click', async function (
     const stamp = new Date().toISOString().slice(0, 10);
     const linkElement = document.createElement('a');
     linkElement.href = url;
-    linkElement.download = `izleme-takip-yedek-${stamp}.json`;
+    linkElement.download = `izlek-yedek-${stamp}.json`;
     document.body.appendChild(linkElement);
     linkElement.click();
     linkElement.remove();
@@ -950,7 +950,7 @@ document.getElementById('importData').addEventListener('change', function (e) {
             return;
         }
         if (!data || typeof data !== 'object' || (!Array.isArray(data.series) && !Array.isArray(data.movies))) {
-            alert('Bu dosya bir İzleme Takip yedeği gibi görünmüyor.');
+            alert('Bu dosya bir İzlek yedeği gibi görünmüyor.');
             return;
         }
 

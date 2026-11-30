@@ -1,4 +1,4 @@
-// İzleme Takip — İzleme günlüğü, sezon işlemleri, yeni sezon, Ne izlesem, yıllık özet, yedek ve bakım.
+// İzlek — İzleme günlüğü, sezon işlemleri, yeni sezon, Ne izlesem, yıllık özet, yedek ve bakım.
 // Dosyalar index.html içindeki sırayla, aynı global kapsamda yüklenir.
 
 // =====================================================================

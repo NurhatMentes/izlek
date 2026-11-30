@@ -1,4 +1,4 @@
-// İzleme Takip — Ortak yardımcılar, veri modeli, görünüm, pencereler ve kayıt işlemleri.
+// İzlek — Ortak yardımcılar, veri modeli, görünüm, pencereler ve kayıt işlemleri.
 // Dosyalar index.html içindeki sırayla, aynı global kapsamda yüklenir.
 
 // --- P2P Sync State ---

@@ -3747,3 +3747,12 @@ body[data-accent="kiraz"].dark-theme {
 .movie-card .poster-badge { left: auto; right: 10px; }
 .series-card.is-completed .poster-badge,
 .movie-card.is-completed .poster-badge { display: none; }
+
+/* Marka: İzlek logosu ve yazısı */
+.app-brand h1 { display: inline-flex; align-items: center; gap: 14px; }
+.brand-mark { width: 48px; height: 48px; border-radius: 13px; box-shadow: 0 10px 24px rgba(15, 23, 42, 0.35); flex-shrink: 0; }
+.brand-name { font-weight: 800; letter-spacing: -0.04em; }
+@media (max-width: 640px) {
+    .app-brand h1 { gap: 10px; }
+    .brand-mark { width: 38px; height: 38px; border-radius: 10px; }
+}

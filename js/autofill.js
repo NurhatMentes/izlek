@@ -570,6 +570,7 @@ async function fetchTmdbTitleDetails(kind, result) {
         genres,
         countries,
         status: d.status || '',
+        collection: kind === 'movie' ? (d.belongs_to_collection ? { id: d.belongs_to_collection.id, name: collectionTitle(d.belongs_to_collection.name) } : { id: 0 }) : undefined,
         seasons: []
     };
 
@@ -580,6 +581,7 @@ async function fetchTmdbTitleDetails(kind, result) {
         // Yayınlanacak bir sonraki bölüm yeni bir sezonun başlangıcıysa tarihini sezona yaz
         const next = d.next_episode_to_air;
         if (next && next.air_date) {
+            info.nextEpisode = { season: next.season_number, episode: next.episode_number, name: next.name || '', date: next.air_date };
             const season = info.seasons.find(s => s.season === next.season_number);
             if (season && next.episode_number === 1) season.releaseDate = next.air_date;
         }
@@ -814,6 +816,8 @@ async function applyAutoFillResult(kind, result) {
         runtime: normalizeRuntime(info.runtime) || undefined,
         providers: info.providers || undefined,
         providersAt: info.providers ? new Date().toISOString() : undefined,
+        nextEpisode: info.nextEpisode || undefined,
+        collection: info.collection || undefined,
         tmdbId: info.tmdbId || undefined,
         tmdbType: info.tmdbType || undefined,
         tvmazeId: info.tvmazeId || undefined,
@@ -906,6 +910,9 @@ function setupAutoFill() {
         }
 
         if (target.closest('[data-open-settings]')) {
+            // Bilgi pencerelerinden gelindiyse onlar kapanır (ekleme formu açık kalır)
+            const from = target.closest('#shareModal, #cardDetailModal, #recsModal');
+            if (from) closeModal(from);
             openSettingsModal();
             return;
         }
@@ -1097,6 +1104,9 @@ async function fillItem(kind, item, options) {
         item.seasons.sort((a, b) => a.season - b.season);
         if (added.length) filled.push(added.length + ' yeni sezon');
     }
+    // Yayın takvimi ve seri bilgisi sessizce güncellenir
+    if (info.source === 'tmdb' && kind === 'series') item.nextEpisode = normalizeNextEpisode(info.nextEpisode);
+    if (info.collection) item.collection = info.collection;
     if (info.tmdbId && !item.tmdbId) item.tmdbId = info.tmdbId;
     if (info.tvmazeId && !item.tvmazeId) item.tvmazeId = info.tvmazeId;
     if (info.imdbId && !item.imdbId) item.imdbId = info.imdbId;

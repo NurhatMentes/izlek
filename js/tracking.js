@@ -211,14 +211,16 @@ async function runSeasonCheck(series) {
     series.seasonCheck = { at: new Date().toISOString(), available: available.map(slim), upcoming: upcoming ? slim(upcoming) : null };
     if (info.tmdbId && !series.tmdbId) { series.tmdbId = info.tmdbId; series.tmdbType = 'tv'; }
     if (info.tvmazeId && !series.tvmazeId) series.tvmazeId = info.tvmazeId;
-    return { available, upcoming, grown, ended: /ended|cancel/i.test(info.status || '') };
+    if (info.source === 'tmdb') series.nextEpisode = normalizeNextEpisode(info.nextEpisode);
+    return { available, upcoming, grown, airing: getAiringEpisode(series), ended: /ended|cancel/i.test(info.status || '') };
 }
 
 function seasonCheckSummary(result) {
     const parts = [];
-    const { available, upcoming, grown } = result;
+    const { available, upcoming, grown, airing } = result;
     if (available.length) parts.push(available.length === 1 ? `Sezon ${available[0].season} çıkmış` : `${available.length} yeni sezon çıkmış`);
     if (upcoming) parts.push(`Sezon ${upcoming.season} ${formatDate(upcoming.releaseDate)} tarihinde geliyor`);
+    if (airing && airing.episode > 1) parts.push(`S${airing.season} · B${airing.episode} ${formatDayTr(airing.date)} yayınlanacak`);
     if (grown) parts.push(`${grown} sezonun bölüm sayısı güncellendi`);
     return parts;
 }
@@ -236,6 +238,8 @@ async function checkNewSeason(seriesId, button) {
         localStorage.setItem('seriesData', JSON.stringify(seriesData));
         refreshAll();
         const parts = seasonCheckSummary(result);
+        // Bölüm sayısı değişmiş olabilir: bölüm listeleri yeniden okunsun
+        series.seasons.forEach(s => episodeState.delete(episodeKey(series, s)));
         if (result.available.length) parts[0] += ', karttan ekleyebilirsin';
         if (!parts.length) parts.push(result.ended ? 'Yeni sezon yok; dizi sona ermiş görünüyor' : 'Henüz yeni sezon ya da açıklanmış bir tarih yok');
         showToast(`"${series.name}": ${parts.join('. ')}.`);
@@ -637,6 +641,7 @@ function renderYearSummary() {
     const year = years.includes(wanted) ? wanted : years[0];
     select.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
     select.value = String(year);
+    renderHeatmap(year);
 
     const summary = buildYearSummary(year);
     if (!summary.titles && !summary.episodes && !summary.movies) {

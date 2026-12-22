@@ -375,7 +375,7 @@ async function scanAllSeasons({ auto = false, onProgress } = {}) {
                 try {
                     const result = await runSeasonCheck(series);
                     if (result.notFound) failed++;
-                    else if (result.available.length || result.upcoming || result.grown) {
+                    else if (result.available.length || result.upcoming || result.grown || result.airing) {
                         results.push({ id: series.id, name: series.name, parts: seasonCheckSummary(result) });
                     }
                 } catch (_) {
@@ -661,7 +661,12 @@ function fitText(ctx, text, maxWidth) {
     return t + '…';
 }
 
-function downloadYearSummaryImage() {
+function yearSummaryBlob(year) {
+    const canvas = drawYearSummaryCard(buildYearSummary(year));
+    return canvas ? new Promise(resolve => canvas.toBlob(resolve, 'image/png')) : Promise.resolve(null);
+}
+
+async function downloadYearSummaryImage() {
     const select = document.getElementById('yearSummarySelect');
     const year = Number(select && select.value) || new Date().getFullYear();
     const summary = buildYearSummary(year);
@@ -669,22 +674,12 @@ function downloadYearSummaryImage() {
         showToast(`${year} yılında işaretlenmiş izleme yok.`);
         return;
     }
-    const canvas = drawYearSummaryCard(summary);
-    if (!canvas) {
+    const blob = await yearSummaryBlob(year);
+    if (!blob) {
         showToast('Bu tarayıcı görsel oluşturmayı desteklemiyor.');
         return;
     }
-    canvas.toBlob(blob => {
-        if (!blob) return;
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `izlek-ozet-${year}.png`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }, 'image/png');
+    downloadBlob(blob, `izlek-ozet-${year}.png`);
 }
 
 // =====================================================================

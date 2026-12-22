@@ -1,9 +1,9 @@
 // İzlek - service worker (çevrimdışı çalışma)
-const CACHE = 'izlek-20261130-3';
+const CACHE = 'izlek-20261222-1';
 // Posterler ayrı bir önbellekte tutulur: uygulama sürümü değişince silinmez
 const IMG_CACHE = 'izleme-takip-posters-v1';
 const IMG_CACHE_MAX = 800; // en çok bu kadar görsel saklanır (eskiler silinir)
-const APP_SHELL = ['./', './index.html', './css/styles.css?v=20261130-3', './css/tailwind.css?v=20261130-3', './js/core.js?v=20261130-3', './js/upcoming.js?v=20261130-3', './js/cards.js?v=20261130-3', './js/forms.js?v=20261130-3', './js/autofill.js?v=20261130-3', './js/tracking.js?v=20261130-3', './js/sync.js?v=20261130-3', './js/recommendations.js?v=20261130-3', './js/sorting.js?v=20261130-3', './js/extras.js?v=20261130-3', './js/main.js?v=20261130-3', './manifest.webmanifest', './icon.svg', './icon-192.png'];
+const APP_SHELL = ['./', './index.html', './css/styles.css?v=20261222-1', './css/tailwind.css?v=20261222-1', './js/core.js?v=20261222-1', './js/upcoming.js?v=20261222-1', './js/cards.js?v=20261222-1', './js/forms.js?v=20261222-1', './js/autofill.js?v=20261222-1', './js/tracking.js?v=20261222-1', './js/sync.js?v=20261222-1', './js/recommendations.js?v=20261222-1', './js/sorting.js?v=20261222-1', './js/extras.js?v=20261222-1', './js/episodes.js?v=20261222-1', './js/titles.js?v=20261222-1', './js/story.js?v=20261222-1', './js/share.js?v=20261222-1', './js/main.js?v=20261222-1', './manifest.webmanifest', './icon.svg', './icon-192.png'];
 const CDN_HOSTS = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 // CORS izni vermediği anlaşılan görsel sunucuları (bu oturum boyunca tekrar denenmez)
 const noCorsHosts = new Set();
@@ -65,7 +65,8 @@ self.addEventListener('fetch', event => {
             // Tarayıcının HTTP önbelleğini atla, sunucuya her seferinde değişip değişmediğini sor
             fetch(request, { cache: 'no-cache' })
                 .then(response => {
-                    if (response.ok) {
+                    // Paylaş menüsünden gelen adresler (?share_...) kişiye özel: önbelleğe yazılmaz
+                    if (response.ok && !url.searchParams.has('share_text') && !url.searchParams.has('share_url') && !url.searchParams.has('share_title')) {
                         const copy = response.clone();
                         caches.open(CACHE).then(cache => cache.put(request, copy));
                     }

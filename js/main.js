@@ -6,12 +6,18 @@ initApp();
 setupCloudSync();
 setupRecommendations();
 setupExtras();
+setupEpisodes();
+setupTitles();
+setupStory();
 
 // Son açık sekmeyi hatırla
 try {
     const savedTab = document.getElementById(localStorage.getItem('activeTab') || '');
     if (savedTab && TABS.some(t => t.tab === savedTab)) showTab(savedTab);
 } catch (_) {}
+
+// Paylaş menüsünden gelen bağlantı (sekme açıldıktan sonra)
+setupShare();
 
 // PWA: çevrimdışı çalışma için service worker
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

@@ -77,6 +77,12 @@ Verilerin tarayıcında kalır; istersen kendi GitHub hesabın üzerinden cihazl
 - Çıkmış sezon kendiliğinden eklenmez; "Ekle"ye basınca eklenir ve dizi **Yeni sezon** rozeti alır (o sezonu bitirene kadar durur). Elle eklenen sezonlar da rozet alır.
 - Tarihi açıklanmış sezon kartta ve takvimde görünür; tarih gelince "çıktı · Ekle"ye döner. Mevcut sezonlarda artan bölüm sayıları da güncellenir.
 
+### 📋 Bölüm listesi ve haftalık bölümler
+- Detayda sezonu açınca **bölümlerin adı, konusu, tarihi ve süresi** gelir (TMDB; Türkçesi eksikse İngilizcesi).
+- Bir bölüme basınca **o bölüme kadar** izlendi sayılır, işaretli bölüme basınca oradan itibaren geri alınır.
+- İzlemediğin bölümlerin konusu **spoiler olmasın diye bulanık** gelir; "Konuyu göster" ile açılır.
+- Yayını süren dizilerde **bir sonraki bölümün günü** posterde, detayda, Yakında Çıkacaklar'da ve takvimde görünür. Tarihi geçen dizilerin yeni bölümü site açılınca arka planda yenilenir.
+
 ### ⏳ Çıkışa kalan süre
 - Çıkmamış film ve dizilerin posterinde **"12 gün kaldı", "3 ay kaldı"** gibi bir rozet çıkar; dizilerde yeni sezonun tarihi de sayılır ("S3 · 40 gün kaldı").
 - 30 gün kalınca turuncu, son 7 günde kırmızıya döner.
@@ -85,6 +91,17 @@ Verilerin tarayıcında kalır; istersen kendi GitHub hesabın üzerinden cihazl
 - Dizi kartlarıyla aynı düzen: posterine tıklayınca detay penceresi açılır.
 - **Poster üstünde fragman önizlemesi:** imleci 2 saniye posterin üstünde tutunca fragman sessizce oynar (dokunmatik ekranlarda kapalı).
 - İzlenen filmler yeşil kartta ve "İzlendi" rozetiyle; detayda **"Tekrar izledim"**.
+
+### 🎞️ Film serileri
+- Film detayında, ait olduğu serinin tamamı **çıkış sırasıyla** görünür: izlenen, listende olan ve eksik filmler. "Eksik 2 filmi ekle" hepsini bilgileri dolu olarak ekler.
+- Filmler sekmesindeki **Seriler** düğmesi listendeki bütün serileri, yarım kalanlar üstte olacak şekilde gösterir.
+
+### 🎭 Oyuncular ve yönetmenler
+- Detayın altında kadro var; bir isme basınca o kişinin **listendeki yapımları** ve **listende olmayan işleri** açılır.
+
+### 🔗 Bağlantıdan ekleme
+- **Bağlantıdan ekle:** IMDb, TMDB, YouTube, Letterboxd bağlantısı ya da Netflix'in paylaşım metnini yapıştır, yapım bulunup ekleme penceresi dolu açılsın.
+- **Android paylaş menüsü:** İzlek telefona uygulama olarak kuruluysa başka bir uygulamada "Paylaş → İzlek" aynı işi yapar (iPhone bu özelliği desteklemez).
 
 ### 💡 Öneriler ve "Sırada ne var?"
 - Karttaki 💡 düğmesi o yapımın **temalarını** (TMDB anahtar kelimeleri, Türkçeleştirilmiş) çip olarak gösterir.
@@ -124,6 +141,8 @@ Verilerin tarayıcında kalır; istersen kendi GitHub hesabın üzerinden cihazl
 ### 📊 İstatistikler ve yıllık özet
 - İzlenen bölüm, tamamlanan dizi, kategori ve platform dağılımı, en sevdiklerin, son izlenenler.
 - **Yıllık özet:** seçtiğin yılda izlediğin bölüm ve film sayısı, toplam süre, türler, platformlar ve yılın favorileri.
+- **İzleme haritası:** yılın her günü bir kare; en uzun seri, en çok izlediğin gün ve günlük rekor.
+- **Hikâyeyi izle:** yılın özeti tam ekran, kendiliğinden ilerleyen ekranlar hâlinde; sonunda görsel telefonun paylaş menüsüyle gönderilebilir.
 - **Görsel indir:** yıllık özeti, aylara göre grafik ve en çok izlediklerinle birlikte paylaşılabilir bir PNG olarak indirir.
 
 ### 🛠️ Kullanım kolaylıkları
@@ -200,6 +219,10 @@ js/                      Uygulama kodu; index.html'deki sırayla, aynı global k
   recommendations.js     Öneriler, tema gezgini, yeni çıkanlar
   sorting.js             Sıralama
   extras.js              Sonra izle kuyruğu, yeni sezon taraması, kaydırdıkça yükleme…
+  episodes.js            Bölüm listesi, haftalık yeni bölüm takibi
+  titles.js              Film serileri, oyuncular ve yönetmenler
+  story.js               İzleme haritası, yıl sonu hikâyesi
+  share.js               Bağlantıdan / paylaş menüsünden ekleme
   main.js                Uygulamayı başlatır (en son yüklenir)
 sw.js                    Service worker (çevrimdışı çalışma)
 manifest.webmanifest     PWA bilgileri
@@ -228,6 +251,13 @@ Testler `js/` dosyalarını index.html'deki sırayla jsdom içinde çalıştır�
 `main` dalına her push'ta GitHub Actions siteyi GitHub Pages'e yayınlar. CSS ya da JS değiştiğinde, tarayıcıların eski dosyada takılı kalmaması için `index.html` içindeki tüm `?v=` etiketlerini ve `sw.js` içindeki önbellek adını **aynı yeni değere** güncelle.
 
 ## Sürüm notları
+
+### v2.6.0
+- Bölüm listesi ve haftalık yeni bölüm takibi
+- Film serileri, oyuncu ve yönetmen pencereleri
+- İzleme haritası ve yıl sonu hikâyesi
+- Bağlantıdan ekleme ve Android paylaş menüsü
+- Tarayıcı depolaması dolarsa önce önbellek silinir, kayıtların korunur
 
 ### v2.5.0
 - **Yeni ad ve logo: İzlek.** Site adresi `nurhatmentes.github.io/izlek` oldu

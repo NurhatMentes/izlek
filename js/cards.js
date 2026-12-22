@@ -38,6 +38,8 @@ function getCountdownTarget(item, kind) {
         (item.seasons || []).forEach(s => { if (s.releaseDate) candidates.push({ date: s.releaseDate, label: 'S' + s.season }); });
         const coming = typeof getSeasonCheckState === 'function' ? getSeasonCheckState(item).upcoming : null;
         if (coming && coming.releaseDate) candidates.push({ date: coming.releaseDate, label: 'S' + coming.season });
+        const airing = getAiringEpisode(item);
+        if (airing && airing.episode > 1) candidates.push({ date: airing.date, label: `S${airing.season} B${airing.episode}`, episode: true });
     }
     return candidates
         .map(c => ({ ...c, days: getDaysUntilRelease(c.date) }))
@@ -49,8 +51,8 @@ function renderPosterCountdown(target) {
     if (!target) return '';
     const { days } = target;
     let text;
-    if (days === 0) text = 'Bugün çıkıyor';
-    else if (days === 1) text = 'Yarın çıkıyor';
+    if (days === 0) text = target.episode ? 'bugün' : 'Bugün çıkıyor';
+    else if (days === 1) text = target.episode ? 'yarın' : 'Yarın çıkıyor';
     else if (days < 60) text = `${days} gün kaldı`;
     else if (days < 365) text = `${Math.round(days / 30)} ay kaldı`;
     else text = `${Math.floor(days / 365)} yıl ${Math.round((days % 365) / 30)} ay kaldı`.replace(' 0 ay', '');
@@ -139,6 +141,7 @@ function renderSeriesCard(series, options = {}) {
                                     <div class="progress-fill progress-fill-themed" style="width: ${seasonProgress}%"></div>
                                 </div>
                             </div>
+                            ${detail ? renderEpisodeList(series, season) : ''}
                             <div class="flex flex-wrap justify-end gap-2 mt-4">
                                 ${season.watchedEpisodes > 0 ? `<button class="btn btn-secondary btn-sm reset-season" data-series-id="${esc(series.id)}" data-season-id="${esc(season.id)}" title="Bu sezonu izlenmedi yap">
                                     <i class="fas fa-eraser"></i>
@@ -187,7 +190,8 @@ function renderSeriesCard(series, options = {}) {
         const { next, prev } = getSeriesTotals(series);
         const nextEpisodeHtml = next && status !== 'dropped' ? `
             <div class="next-episode">
-                <span><i class="fas fa-forward mr-1 text-indigo-500"></i>Sıradaki: <strong>S${esc(next.season)} · B${next.watchedEpisodes + 1}</strong></span>
+                <span><i class="fas fa-forward mr-1 text-indigo-500"></i>Sıradaki: <strong>S${esc(next.season)} · B${next.watchedEpisodes + 1}</strong>
+                    <span class="next-episode-info" data-season-id="${esc(next.id)}">${detail ? renderNextEpisodeInfo(series, next) : ''}</span></span>
                 <div class="next-episode-actions">
                     ${prev ? `<button class="btn btn-secondary btn-sm undo-episode" data-series-id="${esc(series.id)}" data-season-id="${esc(prev.id)}" title="Son işaretlediğin bölümü geri al (S${esc(prev.season)} · B${prev.watchedEpisodes})">
                         <i class="fas fa-rotate-left"></i>
@@ -254,6 +258,7 @@ function renderSeriesCard(series, options = {}) {
                 </div>` : ''}
                 ${renderSeasonCheck(series)}
                 ${detail ? `
+                ${renderAiringEpisode(series)}
                 ${renderProviders(series)}
 
                 ${categoryBadges ? `<div class="mb-3">${categoryBadges}</div>` : ''}
@@ -273,7 +278,8 @@ function renderSeriesCard(series, options = {}) {
 
                 ${detail ? `<div class="seasons-container">
                     ${seasonsHtml}
-                </div>` : ''}
+                </div>
+                ${renderTitleExtras('series', series)}` : ''}
             </div>
         `;
 }
@@ -338,6 +344,8 @@ function renderMovieCard(movie, options = {}) {
                         <i class="fas fa-rotate-right mr-1"></i> Tekrar izledim
                     </button>` : ''}
                 </div>
+
+                ${renderTitleExtras('movie', movie)}
 
                 ${movie.updatedAt ? `<div class="text-sm text-gray-600 dark:text-gray-300">
                     <i class="fas fa-clock mr-1"></i> ${esc(formatDate(movie.updatedAt))}
@@ -458,7 +466,9 @@ function renderCardDetail() {
         return;
     }
     body.innerHTML = cardDetail.kind === 'series' ? renderSeriesCard(item, { detail: true }) : renderMovieCard(item, { detail: true });
-    if (typeof updateCardDetailNav === 'function') updateCardDetailNav();
+    updateCardDetailNav();
+    loadDetailEpisodes();
+    loadDetailExtras();
 }
 
 function openCardDetail(kind, id) {

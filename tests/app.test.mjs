@@ -825,6 +825,7 @@ test('nerede izlenir: TMDB sağlayıcıları ayrıştırılır ve kartta göster
     search.value = 'platform:blutv';
     search.dispatchEvent(new w.Event('input'));
     assert.equal(w.document.querySelectorAll('#moviesList .movie-card').length, 1);
+    await new Promise(r => setTimeout(r, 60)); // detayın arka plan istekleri bitsin
     w.close();
 });
 
@@ -1441,5 +1442,194 @@ test('poster: çıkışa kalan süre rozeti (film tarihi ve dizinin gelecek sezo
     assert.ok(!movie('Eski Film').querySelector('.poster-countdown'), 'çıkmış yapımda rozet yok');
     const badge = doc.querySelector('#seriesList .series-card .poster-countdown');
     assert.ok(badge.textContent.includes('S2') && badge.textContent.includes('3 gün kaldı') && badge.classList.contains('is-soon'));
+    w.close();
+});
+
+const settle = (ms = 30) => new Promise(r => setTimeout(r, ms));
+const plain = x => JSON.parse(JSON.stringify(x));
+const dayFromNow = n => { const d = new Date(Date.now() + n * 86400000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+// Yol -> yanıt eşlemesiyle sahte TMDB
+function mockTmdb(w, routes) {
+    w.localStorage.setItem('tmdbKey', 'test');
+    const calls = [];
+    w.fetch = async url => {
+        const u = new URL(url);
+        const path = u.pathname.replace(/^\/3/, '');
+        calls.push(path + (u.searchParams.get('language') === 'en-US' ? '#en' : ''));
+        const body = routes[path + (u.searchParams.get('language') === 'en-US' ? '#en' : '')] || routes[path];
+        if (!body) return { ok: false, status: 404, text: async () => '', json: async () => ({}) };
+        return { ok: true, status: 200, json: async () => body };
+    };
+    return calls;
+}
+
+test('bölüm listesi: adlar gelir, konu gizli başlar, bölüme kadar işaretlenir ve geri alınır', async () => {
+    const w = loadApp({ seriesData: [{ id: 1, name: 'Haftalık', categories: [], tmdbId: 9, tmdbType: 'tv',
+        seasons: [{ id: 11, season: 1, totalEpisodes: 4, watchedEpisodes: 1 }], createdAt: '2024-01-01T00:00:00Z' }] });
+    const eps = names => ({ episodes: names.map((name, i) => ({ episode_number: i + 1, name, overview: i === 2 ? '' : 'Konu ' + (i + 1), air_date: i === 3 ? dayFromNow(3) : '2020-01-0' + (i + 1), runtime: 50 })) });
+    const calls = mockTmdb(w, {
+        '/tv/9/season/1': eps(['Sırlar', 'Yalanlar', '3. Bölüm', '4. Bölüm']),
+        '/tv/9/season/1#en': { episodes: [{ episode_number: 3, name: 'Past', overview: 'English plot', air_date: '2020-01-03' }] },
+        '/tv/9': { id: 9, aggregate_credits: { cast: [] } }
+    });
+    const doc = w.document;
+    w.eval("openSeasonIds.add('11')");
+    w.openCardDetail('series', 1);
+    await settle();
+    const rows = () => Array.from(doc.querySelectorAll('#cardDetailBody .episode-row'));
+    assert.equal(rows().length, 4);
+    assert.ok(rows()[2].textContent.includes('Past') && rows()[2].textContent.includes('English plot'), 'Türkçesi eksik olan İngilizceyle tamamlanır');
+    assert.ok(!rows()[0].querySelector('.is-hidden') && rows()[1].querySelector('.episode-overview.is-hidden'), 'yalnızca izlenmeyenin konusu gizli');
+    assert.ok(rows()[3].querySelector('.episode-check').disabled, 'yayınlanmamış bölüm işaretlenemez');
+    assert.ok(doc.querySelector('#cardDetailBody .next-episode-info').textContent.includes('Yalanlar'));
+
+    rows()[1].querySelector('[data-episode-reveal]').click();
+    assert.ok(!rows()[1].querySelector('.is-hidden'));
+
+    rows()[2].querySelector('.episode-check').click();
+    assert.equal(w.eval('seriesData[0].seasons[0].watchedEpisodes'), 3, '3. bölüme kadar işaretlenir');
+    assert.ok(doc.querySelector('#cardDetailBody .next-episode-date').textContent.includes('yayınlanacak'));
+    rows()[2].querySelector('.episode-check').click();
+    assert.equal(w.eval('seriesData[0].seasons[0].watchedEpisodes'), 2, 'işaretli bölüme basınca geri alınır');
+    doc.querySelector('#cardDetailBody .season-item .complete-season').click();
+    assert.equal(w.eval('seriesData[0].seasons[0].watchedEpisodes'), 3, '"Sezonu bitir" yayınlanmamış bölümü işaretlemez');
+    assert.equal(calls.filter(c => c === '/tv/9/season/1').length, 1, 'yeniden çizim tekrar istek atmaz');
+    assert.ok(plain(w.getDatedReleases()).some(e => e.date === dayFromNow(3) && e.label === 'S1 · B4'), 'gelecek bölüm takvime düşer');
+    w.close();
+});
+
+test('haftalık yeni bölüm: kontrol tarihi kaydeder; kartta, detayda ve yaklaşanlarda görünür', async () => {
+    const w = loadApp({ seriesData: [{ id: 1, name: 'Haftalık', categories: [], tmdbId: 9, tmdbType: 'tv', imageUrl: 'https://example.com/a.jpg',
+        seasons: [{ id: 11, season: 1, totalEpisodes: 8, watchedEpisodes: 4 }], createdAt: '2024-01-01T00:00:00Z' }] });
+    mockTmdb(w, { '/tv/9': { id: 9, name: 'Haftalık', seasons: [{ season_number: 1, episode_count: 8, air_date: '2020-01-01' }],
+        next_episode_to_air: { season_number: 1, episode_number: 5, name: 'Beş', air_date: dayFromNow(2) } } });
+    await w.checkNewSeason(1);
+    assert.deepEqual(plain(w.eval('seriesData[0].nextEpisode')), { season: 1, episode: 5, name: 'Beş', date: dayFromNow(2) });
+    assert.ok(w.document.querySelector('#seriesList .poster-countdown').textContent.includes('S1 B5'));
+    assert.ok(plain(w.getUpcomingContent()).some(x => x.releaseLabel === 'S1 · B5'));
+    w.openCardDetail('series', 1);
+    assert.ok(w.document.querySelector('#cardDetailBody').textContent.includes('Yeni bölüm S1 · B5'));
+    await settle();
+    w.close();
+});
+
+test('film serisi: detayda sırayla görünür, eksikler tek tıkla eklenir', async () => {
+    const w = loadApp({ moviesData: [{ id: 1, name: 'Üçleme 1', watched: true, categories: [], tmdbId: 101, tmdbType: 'movie', createdAt: '2024-01-01T00:00:00Z' }] });
+    const part = (n, date) => ({ id: 100 + n, title: 'Üçleme ' + n, release_date: date });
+    const col = { id: 7, name: 'Üçleme [Seri]' };
+    const movie = n => ({ ...part(n, '200' + n + '-01-01'), genres: [], belongs_to_collection: col, videos: { results: [{ site: 'YouTube', key: 'dQw4w9WgXcQ', type: 'Trailer' }] },
+        credits: { cast: [{ id: 50, name: 'Oyuncu Bir', character: 'Kahraman' }], crew: [{ id: 51, name: 'Yönetmen Bir', job: 'Director' }] } });
+    mockTmdb(w, { '/movie/101': movie(1), '/movie/102': movie(2), '/movie/103': movie(3), '/collection/7': { ...col, parts: [part(3, '2003-01-01'), part(1, '2001-01-01'), part(2, '2002-01-01')] } });
+    const doc = w.document;
+    w.openCardDetail('movie', 1);
+    await settle();
+    const names = () => Array.from(doc.querySelectorAll('#cardDetailBody .collection-name')).map(e => e.textContent);
+    assert.deepEqual(names(), ['Üçleme 1', 'Üçleme 2', 'Üçleme 3'], 'çıkış sırasıyla');
+    assert.ok(doc.querySelector('.collection-count').textContent.includes('3 filmden 1 tanesi izlendi'));
+    assert.deepEqual(Array.from(doc.querySelectorAll('#cardDetailBody .cast-name')).map(e => e.textContent), ['Yönetmen Bir', 'Oyuncu Bir']);
+    doc.querySelector('#cardDetailBody [data-collection-add]').click();
+    await settle(80);
+    assert.equal(w.eval('moviesData.length'), 3);
+    assert.ok(!doc.querySelector('#cardDetailBody [data-collection-add]'), 'eksik kalmayınca düğme kalkar');
+    assert.equal(w.eval('moviesData[1].collection.name'), 'Üçleme');
+
+    doc.getElementById('openCollections').click();
+    await settle();
+    assert.equal(doc.querySelectorAll('#collectionsBody .collection').length, 1);
+    w.close();
+});
+
+test('kişi penceresi: listendekiler ayrılır, konuk olduğu programlar sayılmaz', async () => {
+    const w = loadApp({ seriesData: [{ id: 5, name: 'Bende Var', categories: [], tmdbId: 1, tmdbType: 'tv', seasons: [{ season: 1, totalEpisodes: 4, watchedEpisodes: 1 }] }] });
+    mockTmdb(w, { '/person/50': { id: 50, name: 'Oyuncu Bir', birthday: '1980-05-05', combined_credits: { cast: [
+        { id: 1, media_type: 'tv', name: 'Bende Var', character: 'Ana', vote_count: 5 },
+        { id: 2, media_type: 'movie', title: 'Yeni Film', character: 'Yan', vote_count: 90 },
+        { id: 3, media_type: 'tv', name: 'Gece Programı', character: 'Self', vote_count: 900 },
+        { id: 4, media_type: 'tv', name: 'Sohbet', character: 'Konuk', genre_ids: [10767], vote_count: 900 }] } } });
+    await w.openPerson('50');
+    const body = w.document.getElementById('personBody');
+    assert.ok(body.querySelector('.person-mine').textContent.includes('Bende Var'));
+    assert.deepEqual(Array.from(body.querySelectorAll('.rec-title')).map(e => e.textContent.trim()), ['Yeni Film']);
+    body.querySelector('[data-go-card]').click();
+    assert.ok(w.document.getElementById('cardDetailModal').classList.contains('active') && !w.document.getElementById('personModal').classList.contains('active'));
+    await settle();
+    w.close();
+});
+
+test('izleme haritası: günler, en uzun seri ve rekor', () => {
+    const y = 2025;
+    const at = (m, d) => new Date(y, m - 1, d, 21).toISOString();
+    const w = loadApp({ seriesData: [{ id: 1, name: 'A', categories: [], seasons: [{ season: 1, totalEpisodes: 20, watchedEpisodes: 9 }] }],
+        watchLog: [{ t: at(3, 1), k: 'series', id: 1, n: 1, m: 45 }, { t: at(3, 2), k: 'series', id: 1, n: 5, m: 225 }, { t: at(3, 3), k: 'series', id: 1, n: 2, m: 90 },
+            { t: at(6, 10), k: 'series', id: 1, n: 1, m: 45 }, { t: at(7, 1), k: 'series', id: 1, n: 1, m: 45 }, { t: at(7, 1), k: 'series', id: 1, n: -1, m: -45 }] });
+    const map = plain(w.buildHeatmap(y));
+    assert.equal(map.cells.length, 365);
+    assert.equal(map.active, 4, 'geri alınan gün sayılmaz');
+    assert.equal(map.longest, 3);
+    assert.equal(map.longestStart, '2025-03-01');
+    assert.deepEqual(map.best, { date: '2025-03-02', count: 5 });
+    assert.equal(map.topWeekday, 6, '2 Mart 2025 pazar');
+    w.renderHeatmap(y);
+    assert.equal(w.document.querySelectorAll('#heatmapBody .heat-grid .heat-cell').length, 365);
+    w.close();
+});
+
+test('yıl sonu hikâyesi: ekranlar arasında gezilir, son ekranda kalır', () => {
+    const year = new Date().getFullYear();
+    const w = loadApp({ seriesData: [{ id: 1, name: '<b>Dizi</b>', categories: [], myRating: 9, seasons: [{ season: 1, totalEpisodes: 20, watchedEpisodes: 9 }] }],
+        watchLog: [{ t: new Date().toISOString(), k: 'series', id: 1, n: 3, m: 135 }] });
+    const doc = w.document;
+    w.openStory(year);
+    const text = () => doc.getElementById('storyStage').textContent;
+    assert.ok(text().includes(String(year)));
+    const key = k => doc.dispatchEvent(new w.KeyboardEvent('keydown', { key: k, bubbles: true }));
+    key('ArrowRight');
+    assert.ok(text().includes('saat') && text().includes('3bölüm'.slice(1)));
+    for (let i = 0; i < 12; i++) key('ArrowRight');
+    assert.ok(doc.querySelector('[data-story-share]'), 'son ekranda durur');
+    assert.ok(!doc.querySelector('#storyStage b b'), 'adlar kaçışlı yazılır');
+    key('Escape');
+    assert.ok(!doc.getElementById('storyModal').classList.contains('active'));
+    w.close();
+});
+
+test('paylaşımdan ekleme: bağlantı ve metin çözümü', () => {
+    const w = loadApp({});
+    const p = x => plain(w.parseShared(x));
+    assert.deepEqual(p({ text: 'https://m.imdb.com/title/tt5753856/?ref_=ext_shr' }), { imdbId: 'tt5753856' });
+    assert.deepEqual(p({ url: 'https://www.themoviedb.org/tv/70523-dark?language=tr' }), { kind: 'series', tmdbId: 70523 });
+    assert.equal(p({ text: 'Check out "Dark" on Netflix https://www.netflix.com/title/80100172' }).query, 'Dark');
+    assert.deepEqual(p({ text: 'https://letterboxd.com/film/dune-part-two/' }), { query: 'dune part two', year: '' });
+    const yt = p({ title: 'Dune: Part Two | Official Trailer 3', text: 'https://youtu.be/Way9Dexny3w' });
+    assert.equal(yt.videoId, 'Way9Dexny3w');
+    assert.equal(yt.query, 'Dune: Part Two');
+    assert.equal(p({ text: 'https://youtu.be/Way9Dexny3w' }).query, '', 'ad yoksa YouTube\'a sorulur');
+    assert.equal(w.cleanVideoTitle('Kuru Otlar Üstüne - Resmi Fragman (4K)'), 'Kuru Otlar Üstüne');
+    assert.equal(w.cleanVideoTitle('Blade Runner 2049 Official Trailer'), 'Blade Runner 2049');
+    assert.equal(p({ text: 'Interstellar' }).query, 'Interstellar');
+    w.close();
+});
+
+test('paylaşımdan ekleme: listede olan kartını açar, olmayan dolu form açar', async () => {
+    const w = loadApp({ moviesData: [{ id: 1, name: 'Var Olan', categories: [], tmdbId: 101, tmdbType: 'movie' }] });
+    mockTmdb(w, { '/movie/101': { id: 101, title: 'Var Olan' }, '/find/tt1234567': { movie_results: [{ id: 102, title: 'Yeni Film' }], tv_results: [] },
+        '/movie/102': { id: 102, title: 'Yeni Film', overview: 'Konu', genres: [] } });
+    const doc = w.document;
+    await w.handleShared({ url: 'https://www.themoviedb.org/movie/101' });
+    assert.ok(doc.getElementById('cardDetailModal').classList.contains('active'));
+    await w.handleShared({ text: 'https://www.imdb.com/title/tt1234567/' });
+    await settle(60);
+    assert.ok(doc.getElementById('movieModal').classList.contains('active') && !doc.getElementById('shareModal').classList.contains('active'));
+    assert.equal(doc.getElementById('movieDescription').value, 'Konu');
+    w.close();
+});
+
+test('depolama dolunca önbellek silinir, kullanıcının verisi kaydedilir', () => {
+    const w = loadApp({});
+    w.writeApiCache('extras:movie:1', { x: 1 }, 'extras:', 10);
+    w.writeApiCache('person:1', { x: 1 }, 'person:', 10);
+    assert.equal(w.purgeApiCaches(), 2);
+    for (let i = 0; i < 6; i++) w.writeApiCache('person:' + i, { i }, 'person:', 3);
+    assert.equal(Object.keys(w.localStorage).filter(k => k.startsWith('person:')).length, 3);
     w.close();
 });

@@ -25,9 +25,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Sürüm etiketi: her yayında değiştirin (sw.js içindeki CACHE ile aynı tutun) -->
-    <link rel="stylesheet" href="css/styles.css?v=20261130-3">
+    <link rel="stylesheet" href="css/styles.css?v=20261222-1">
     <!-- Tailwind, `npm run build:css` ile derlenir (tailwind.config.js). Eskiden CDN betiği sayfaya en sona stil eklediği için bu satır styles.css'ten SONRA gelmeli. -->
-    <link rel="stylesheet" href="css/tailwind.css?v=20261130-3">
+    <link rel="stylesheet" href="css/tailwind.css?v=20261222-1">
 </head>
 
 <body class="bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900 min-h-screen">
@@ -70,6 +70,9 @@
             <div class="summary-actions">
                 <button type="button" id="pickForMeBtn" class="btn btn-primary btn-sm" title="Listenden sana bir yapım seçsin">
                     <i class="fas fa-dice mr-2"></i> Ne izlesem?
+                </button>
+                <button type="button" id="openShareAdd" class="btn btn-secondary btn-sm" title="IMDb, TMDB, YouTube ya da Letterboxd bağlantısından ekle">
+                    <i class="fas fa-link mr-2"></i> Bağlantıdan ekle
                 </button>
                 <button id="exportData" class="btn btn-secondary btn-sm" title="Verilerinizi güvenli bir dosyaya kaydedin">
                     <i class="fas fa-download mr-2"></i> Yedek Al
@@ -276,6 +279,7 @@
                             </div>
                         </div>
                         <div class="flex items-center gap-3">
+                            <button type="button" id="openCollections" class="btn btn-secondary btn-sm" title="Filmlerinin ait olduğu seriler ve eksikleri"><i class="fas fa-layer-group mr-1"></i> Seriler</button>
                             <div class="view-options flex mr-2">
                                 <button class="view-button active" id="view1ColMovies" data-view="1">
                                     <i class="fas fa-list"></i>
@@ -626,13 +630,16 @@
                 <section class="year-summary mb-6">
                     <div class="year-summary-head">
                         <h3><i class="fas fa-calendar-check mr-2 text-emerald-400"></i>Yıllık Özet</h3>
-                        <button type="button" id="yearSummaryShare" class="btn btn-secondary btn-sm ml-auto"><i class="fas fa-image mr-1"></i> Görsel indir</button>
+                        <button type="button" id="openStory" class="btn btn-primary btn-sm ml-auto"><i class="fas fa-play mr-1"></i> Hikâyeyi izle</button>
+                        <button type="button" id="yearSummaryShare" class="btn btn-secondary btn-sm"><i class="fas fa-image mr-1"></i> Görsel indir</button>
                         <label class="year-summary-pick">
                             <span class="sr-only">Yıl seç</span>
                             <select id="yearSummarySelect" class="form-control text-sm py-1 px-2"></select>
                         </label>
                     </div>
                     <div id="yearSummaryBody"></div>
+                    <h3 class="heat-title"><i class="fas fa-table-cells mr-2 text-emerald-400"></i>İzleme haritası</h3>
+                    <div id="heatmapBody"></div>
                 </section>
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div class="stats-panel"><h3>Dizi Durumları</h3><div id="statsSeriesStatus"></div></div>
@@ -1201,6 +1208,56 @@
         </div>
     </div>
 
+    <!-- Film serileri -->
+    <div id="collectionsModal" class="modal">
+        <div class="modal-content collections-content">
+            <div class="flex items-center justify-between gap-3 mb-3">
+                <h2 class="text-xl font-bold"><i class="fas fa-layer-group mr-2 text-indigo-500"></i>Film serileri</h2>
+                <button type="button" id="closeCollectionsModal" class="close-trailer-btn !text-current" aria-label="Kapat">&times;</button>
+            </div>
+            <p class="text-sm opacity-80 mb-3">Listendeki filmlerin ait olduğu seriler, çıkış sırasıyla. Yarım kalanlar üstte. Listende olmayan filme basınca ekleme penceresi açılır.</p>
+            <div class="season-scan-actions">
+                <button type="button" id="collectionsScan" class="btn btn-primary btn-sm hidden"></button>
+                <span id="collectionsStatus" class="text-sm opacity-80" aria-live="polite"></span>
+            </div>
+            <div id="collectionsBody"></div>
+        </div>
+    </div>
+
+    <!-- Kişi: listendeki ve diğer işleri -->
+    <div id="personModal" class="modal">
+        <div class="modal-content person-content">
+            <button type="button" id="closePersonModal" class="close-trailer-btn !text-current person-close" aria-label="Kapat">&times;</button>
+            <div id="personBody"></div>
+        </div>
+    </div>
+
+    <!-- Bağlantıdan ekle / paylaş menüsü -->
+    <div id="shareModal" class="modal">
+        <div class="modal-content recs-modal-content">
+            <div class="flex items-center justify-between gap-3 mb-3">
+                <h2 class="text-xl font-bold"><i class="fas fa-link mr-2 text-indigo-500"></i>Bağlantıdan ekle</h2>
+                <button type="button" id="closeShareModal" class="close-trailer-btn !text-current" aria-label="Kapat">&times;</button>
+            </div>
+            <form id="shareForm" class="share-form">
+                <input type="text" id="shareInput" class="form-control" placeholder="Bağlantı ya da ad" aria-label="Bağlantı ya da yapım adı" autocomplete="off">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-magnifying-glass mr-1"></i> Bul</button>
+            </form>
+            <p id="shareStatus" class="text-sm opacity-80 mb-4" aria-live="polite"></p>
+            <div id="shareResults" class="recs-grid person-grid"></div>
+        </div>
+    </div>
+
+    <!-- Yıl sonu hikâyesi -->
+    <div id="storyModal" class="modal">
+        <div class="story" data-tone="0" tabindex="-1" role="dialog" aria-modal="true" aria-label="Yıl sonu hikâyesi">
+            <div id="storyBars" class="story-bars-top" aria-hidden="true"></div>
+            <button type="button" id="closeStory" class="story-close" aria-label="Kapat"><i class="fas fa-xmark"></i></button>
+            <div class="story-trail" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            <div id="storyStage" class="story-stage" aria-live="polite"></div>
+        </div>
+    </div>
+
     <!-- Görünüm -->
     <div id="appearanceModal" class="modal">
         <div class="modal-content appearance-content">
@@ -1427,17 +1484,21 @@
 
 
     <!-- Uygulama kodu: dosyalar bu sırayla yüklenir, main.js en sonda -->
-    <script src="js/core.js?v=20261130-3"></script>
-    <script src="js/upcoming.js?v=20261130-3"></script>
-    <script src="js/cards.js?v=20261130-3"></script>
-    <script src="js/forms.js?v=20261130-3"></script>
-    <script src="js/autofill.js?v=20261130-3"></script>
-    <script src="js/tracking.js?v=20261130-3"></script>
-    <script src="js/sync.js?v=20261130-3"></script>
-    <script src="js/recommendations.js?v=20261130-3"></script>
-    <script src="js/sorting.js?v=20261130-3"></script>
-    <script src="js/extras.js?v=20261130-3"></script>
-    <script src="js/main.js?v=20261130-3"></script>
+    <script src="js/core.js?v=20261222-1"></script>
+    <script src="js/upcoming.js?v=20261222-1"></script>
+    <script src="js/cards.js?v=20261222-1"></script>
+    <script src="js/forms.js?v=20261222-1"></script>
+    <script src="js/autofill.js?v=20261222-1"></script>
+    <script src="js/tracking.js?v=20261222-1"></script>
+    <script src="js/sync.js?v=20261222-1"></script>
+    <script src="js/recommendations.js?v=20261222-1"></script>
+    <script src="js/sorting.js?v=20261222-1"></script>
+    <script src="js/extras.js?v=20261222-1"></script>
+    <script src="js/episodes.js?v=20261222-1"></script>
+    <script src="js/titles.js?v=20261222-1"></script>
+    <script src="js/story.js?v=20261222-1"></script>
+    <script src="js/share.js?v=20261222-1"></script>
+    <script src="js/main.js?v=20261222-1"></script>
 </body>
 
 </html>

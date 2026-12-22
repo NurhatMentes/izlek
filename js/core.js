@@ -130,6 +130,12 @@ function normalizeRuntime(value) {
     return Number.isFinite(n) && n > 0 && n <= 720 ? Math.round(n) : null;
 }
 
+// Bir sonraki yayın: { season, episode, name, date }
+function normalizeNextEpisode(value) {
+    if (!value || !value.date || !(Number(value.season) > 0) || !(Number(value.episode) > 0)) return null;
+    return { season: Number(value.season), episode: Number(value.episode), name: String(value.name || ''), date: String(value.date).slice(0, 10) };
+}
+
 function normalizeSeriesItem(item) {
     const seasons = (Array.isArray(item.seasons) ? item.seasons : [])
         .filter(s => s && typeof s === 'object')
@@ -155,6 +161,7 @@ function normalizeSeriesItem(item) {
         rewatchCount: normalizeCount(item.rewatchCount),
         pinned: !!item.pinned,
         progressNote: String(item.progressNote || '').slice(0, 300),
+        nextEpisode: normalizeNextEpisode(item.nextEpisode),
         newSeasons: [...new Set((Array.isArray(item.newSeasons) ? item.newSeasons : []).map(Number).filter(n => Number.isInteger(n) && n > 0))],
         providers: normalizeProviders(item.providers),
         providersAt: item.providersAt || null,
@@ -463,11 +470,45 @@ function applyRemoteData(data) {
     receivePeerPayload(data);
 }
 
+// =====================================================================
+// İnternetten gelen bilgilerin önbelleği (silinse de yeniden getirilebilir)
+// =====================================================================
+const API_CACHE_PATTERN = /^(recsCache|recsDeep|themeCache|themeTitles2?|episodes|extras|collection|person):/;
+
+function readApiCache(key) {
+    const value = safeParse(key, null);
+    return value && value.at && value.data !== undefined ? value : null;
+}
+
+// Aynı türden en çok max kayıt tutulur; taşınca en eskiler gider
+function writeApiCache(key, data, prefix, max) {
+    try {
+        const keys = Object.keys(localStorage).filter(k => k.startsWith(prefix) && k !== key);
+        if (keys.length >= max) {
+            keys.map(k => ({ k, at: (readApiCache(k) || {}).at || 0 })).sort((a, b) => a.at - b.at)
+                .slice(0, keys.length - max + 1).forEach(({ k }) => localStorage.removeItem(k));
+        }
+        __origSetItem(key, JSON.stringify({ at: Date.now(), data }));
+    } catch (_) { /* yer yoksa önbelleğe alınmaz */ }
+}
+
+function purgeApiCaches() {
+    const keys = Object.keys(localStorage).filter(k => API_CACHE_PATTERN.test(k));
+    keys.forEach(k => localStorage.removeItem(k));
+    return keys.length;
+}
+
 // Patch localStorage.setItem to auto-push
 const __origSetItem = localStorage.setItem.bind(localStorage);
 localStorage.setItem = function(key, value) {
     try {
-        __origSetItem(key, value);
+        try {
+            __origSetItem(key, value);
+        } catch (quotaError) {
+            // Yer kalmadıysa önce önbellek feda edilir, kullanıcının verisi değil
+            if (!purgeApiCaches()) throw quotaError;
+            __origSetItem(key, value);
+        }
     } catch (err) {
         alert('Veriler kaydedilemedi (tarayıcı depolama alanı dolu olabilir): ' + err.message);
         return;
@@ -927,7 +968,7 @@ function setupEventDelegation() {
             const season = series && series.seasons.find(x => String(x.id) === String(seasonId));
             if (!season) return;
             const before = season.watchedEpisodes;
-            const target_ = seasonSetBtn.classList.contains('complete-season') ? season.totalEpisodes
+            const target_ = seasonSetBtn.classList.contains('complete-season') ? Math.max(before, airedEpisodeCount(series, season))
                 : seasonSetBtn.classList.contains('reset-season') ? 0
                 : before - 1;
             if (setSeasonWatched(seriesId, seasonId, target_)) {
@@ -1080,6 +1121,10 @@ function closeModal(modal) {
     }
     modal.classList.remove('active');
     if (modal.id === 'syncModal' && typeof stopQrScanner === 'function') stopQrScanner();
+}
+
+function closeAllModals() {
+    document.querySelectorAll('.modal.active').forEach(closeModal);
 }
 
 // Esc tuşu ve modal dışına tıklama ile kapatma
@@ -1642,7 +1687,8 @@ function getUpcomingContent() {
     seriesData.forEach(series => {
         const candidates = [
             { date: series.releaseDate, label: null },
-            ...series.seasons.map(s => ({ date: s.releaseDate, label: `Sezon ${s.season}` }))
+            ...series.seasons.map(s => ({ date: s.releaseDate, label: `Sezon ${s.season}` })),
+            ...getEpisodeReleases(series)
         ];
         let best = null;
         candidates.forEach(c => {

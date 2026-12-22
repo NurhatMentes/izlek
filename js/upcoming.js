@@ -21,6 +21,11 @@ function getDatedReleases() {
         if (coming && coming.releaseDate) {
             entries.push({ date: coming.releaseDate, name: series.name, type: 'series', label: `Sezon ${coming.season}`, id: series.id });
         }
+        // Haftalık bölümler (sezonun ilk günü zaten yukarıda)
+        getEpisodeReleases(series).forEach(e => {
+            if (entries.some(x => x.type === 'series' && x.id === series.id && x.date === e.date)) return;
+            entries.push({ date: e.date, name: series.name, type: 'series', label: e.label, id: series.id });
+        });
         // Sezon tarihi yoksa dizinin kendi çıkış tarihini kullan
         if (series.releaseDate && !(series.seasons || []).some(s => s.releaseDate === series.releaseDate)) {
             entries.push({ date: series.releaseDate, name: series.name, type: 'series', label: '', id: series.id });

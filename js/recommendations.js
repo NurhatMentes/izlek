@@ -542,6 +542,8 @@ function setupRecommendations() {
         const similarBtn = target.closest('.similar-icon');
         if (similarBtn) {
             const kind = similarBtn.closest('.series-card') ? 'series' : 'movie';
+            // Öneri penceresi detayın altında kalmasın
+            if (similarBtn.closest('#cardDetailModal')) closeCardDetail();
             showSimilarFor(kind, similarBtn.getAttribute('data-id'));
             return;
         }
@@ -586,7 +588,7 @@ function setupRecommendations() {
             const fromThemes = addBtn.closest('#recsModalList') && themeExplorer && themeExplorer.mode === 'themes'
                 ? themeExplorer.themes.filter(t => themeExplorer.selected.includes(t.id)).map(t => t.label.toLowerCase())
                 : [];
-            closeModal(recsModal);
+            closeAllModals();
             addRecToList(rec, fromThemes);
             return;
         }

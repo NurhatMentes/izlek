@@ -901,6 +901,8 @@ document.getElementById('exportData').addEventListener('click', async function (
         categories: categoriesData,
         tags: tagsData,
         watchLog: getWatchLog(),
+        journal: getJournal(),
+        sets: getDiscoverSets(),
         watchQueue: getQueue()
     };
 
@@ -982,6 +984,8 @@ document.getElementById('importData').addEventListener('change', function (e) {
         localStorage.setItem('tagsData', JSON.stringify(tagsData));
         localStorage.setItem('deletedItems', JSON.stringify(deletedItems));
         if (Array.isArray(data.watchLog)) saveWatchLog(data.watchLog.filter(e => e && e.t));
+        if (Array.isArray(data.journal)) saveJournal(normalizeJournal(data.journal));
+        if (Array.isArray(data.sets)) saveDiscoverSets(normalizeDiscoverSets(data.sets));
         if (Array.isArray(data.watchQueue)) saveQueue(data.watchQueue);
 
         refreshAll();
@@ -1008,7 +1012,8 @@ const TABS = [
     { tab: categoriesTab, content: categoriesContent },
     { tab: tagsTab, content: tagsContent },
     { tab: trailersTab, content: trailersContent, onShow: () => renderTrailersTab() },
-    { tab: document.getElementById('discoverTab'), content: document.getElementById('discoverContent'), onShow: () => { renderQueue(); renderDiscover(false); } },
+    { tab: document.getElementById('discoverTab'), content: document.getElementById('discoverContent'), onShow: () => { renderQueue(); renderExploreHome(); renderDiscover(false); } },
+    { tab: document.getElementById('journalTab'), content: document.getElementById('journalContent'), onShow: () => renderJournal() },
     { tab: document.getElementById('statsTab'), content: document.getElementById('statsContent'), onShow: () => renderStats() }
 ];
 
@@ -1016,6 +1021,8 @@ function showTab(activeTab) {
     TABS.forEach(({ tab, content }) => {
         const isActive = tab === activeTab;
         tab.classList.toggle('active', isActive);
+        // Dar ekranda sekme çubuğu kayar: açık sekme görünür kalsın
+        if (isActive && tab.parentElement) tab.parentElement.scrollLeft = tab.offsetLeft - (tab.parentElement.clientWidth - tab.offsetWidth) / 2;
         content.classList.toggle('hidden', !isActive);
     });
     stopTrailersPreview(true);

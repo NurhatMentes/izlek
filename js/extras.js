@@ -111,7 +111,7 @@ function renderQueue() {
         return `
             <div class="queue-item" data-queue-key="${esc(key)}">
                 <span class="queue-rank">${i + 1}</span>
-                <div class="queue-poster">${poster ? `<img src="${esc(poster)}" alt="" loading="lazy" onerror="handleImageError(this)">` : '<i class="fas fa-image"></i>'}</div>
+                <div class="queue-poster">${poster ? `<img src="${esc(poster)}" alt="" loading="lazy">` : '<i class="fas fa-image"></i>'}</div>
                 <div class="queue-body">
                     <div class="queue-title">${esc(rec.title)}${rec.year ? ` <span class="rec-year">(${esc(rec.year)})</span>` : ''}</div>
                     <div class="queue-meta">${rec.kind === 'series' ? 'Dizi' : 'Film'}${rec.vote ? ` · <i class="fas fa-star text-yellow-500"></i> ${esc(rec.vote)}` : ''}</div>
@@ -411,7 +411,7 @@ function renderSeasonScanResults() {
         const poster = safeUrl(series.imageUrl);
         return `
             <div class="scan-row">
-                <div class="scan-poster">${poster ? `<img src="${esc(poster)}" alt="" loading="lazy" onerror="handleImageError(this)">` : '<i class="fas fa-tv"></i>'}</div>
+                <div class="scan-poster">${poster ? `<img src="${esc(poster)}" alt="" loading="lazy">` : '<i class="fas fa-tv"></i>'}</div>
                 <div class="scan-body">
                     <button type="button" class="scan-name" data-scan-open="${esc(series.id)}">${esc(series.name)}</button>
                     <div class="scan-text">${esc(r.parts.join(' · '))}</div>

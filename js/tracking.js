@@ -2,10 +2,9 @@
 // Dosyalar index.html içindeki sırayla, aynı global kapsamda yüklenir.
 
 // =====================================================================
-// İzleme günlüğü (yıllık özet için) — yalnızca bu cihazda tutulur, yedeğe girer
+// İzleme günlüğü (yıllık özet için) — cihazlar arasında eşitlenir ve yedeğe girer
 // =====================================================================
 const WATCH_LOG_KEY = 'watchLog';
-const WATCH_LOG_MAX = 3000;
 const DEFAULT_EPISODE_MINUTES = 45;
 const DEFAULT_MOVIE_MINUTES = 110;
 
@@ -15,17 +14,24 @@ function getWatchLog() {
 }
 
 function saveWatchLog(list) {
+    const text = JSON.stringify(list);
     try {
-        const trimmed = list.length > WATCH_LOG_MAX ? list.slice(list.length - WATCH_LOG_MAX) : list;
-        __origSetItem(WATCH_LOG_KEY, JSON.stringify(trimmed));
-    } catch (_) { /* kota dolduysa günlük tutulmaz, uygulama çalışmaya devam eder */ }
+        __origSetItem(WATCH_LOG_KEY, text);
+    } catch (_) {
+        // Yer kalmadıysa önce önbellek silinir; yine olmazsa eski günlük olduğu gibi kalır
+        purgeApiCaches();
+        try { __origSetItem(WATCH_LOG_KEY, text); } catch (err) {
+            showToast('İzleme günlüğü kaydedilemedi: tarayıcı depolaması dolu.');
+        }
+    }
 }
 
-// entry: { k:'series'|'movie', id, n: bölüm sayısı (geri almada negatif), m: dakika }
+// entry: { k:'series'|'movie', id, s: sezon kimliği, n: bölüm sayısı (geri almada negatif), m: dakika }
 function logWatch(entry) {
     const log = getWatchLog();
-    log.push({ t: new Date().toISOString(), ...entry });
+    log.push({ i: newId().toString(36), t: new Date().toISOString(), ...entry });
     saveWatchLog(log);
+    onWatchLogged(entry);
 }
 
 function episodeMinutes(series) {
@@ -57,7 +63,7 @@ function setSeasonWatched(seriesId, seasonId, count, options = {}) {
     series.updatedAt = now;
     refreshSeriesLastWatched(series);
     localStorage.setItem('seriesData', JSON.stringify(seriesData));
-    if (!options.silent) logWatch({ k: 'series', id: series.id, n: delta, m: delta * episodeMinutes(series) });
+    if (!options.silent) logWatch({ k: 'series', id: series.id, s: season.id, n: delta, m: delta * episodeMinutes(series) });
     return true;
 }
 
@@ -418,7 +424,7 @@ function renderPickResult(entry) {
     resultEl.innerHTML = `
         <div class="pick-card">
             <div class="pick-poster">
-                ${poster ? `<img src="${esc(poster)}" alt="${esc(item.name)}" loading="lazy" onerror="handleImageError(this)">` : '<div class="pick-noposter"><i class="fas fa-image"></i></div>'}
+                ${poster ? `<img src="${esc(poster)}" alt="${esc(item.name)}" loading="lazy">` : '<div class="pick-noposter"><i class="fas fa-image"></i></div>'}
             </div>
             <div class="pick-body">
                 <div class="pick-title">${esc(item.name)}${renderYearBadge(item.releaseDate)}</div>
@@ -679,7 +685,7 @@ function renderYearSummary() {
         <p class="year-note">
             <i class="fas fa-circle-info mr-1"></i>Süreler, bilinmeyen durumlarda bölüm başına ${DEFAULT_EPISODE_MINUTES} dk ve film başına ${DEFAULT_MOVIE_MINUTES} dk varsayılarak hesaplanır.
             ${summary.estimated ? `${summary.estimated} yapım, bölüm bölüm kayıt tutulmadan önce izlendiği için son izleme tarihine göre bu yıla sayıldı.` : ''}
-            İzleme günlüğü yalnızca bu cihazda tutulur; yedek dosyasına dahildir.
+            İzleme günlüğü yedek dosyasına dahildir; otomatik senkron açıksa cihazların arasında da eşitlenir.
         </p>`;
 }
 
@@ -869,15 +875,24 @@ function fieldScore(item) {
         .filter(f => !isEmptyField(item[f])).length;
 }
 
+// Aynı TMDB numarası ya da aynı ad. Adı aynı olup numarası farklı olanlar ayrı yapımdır (eski ve yeni çevrim).
+function isSameTitle(a, b) {
+    if (a.tmdbId && b.tmdbId) return Number(a.tmdbId) === Number(b.tmdbId);
+    const name = normalizeTitle(a.name);
+    if (!name || name !== normalizeTitle(b.name)) return false;
+    const year = x => String(x.releaseDate || '').slice(0, 4);
+    return !year(a) || !year(b) || Math.abs(year(a) - year(b)) <= 1;
+}
+
 function duplicateGroups(list) {
-    const byName = new Map();
+    const groups = [];
     list.forEach(item => {
-        const key = normalizeTitle(item.name);
-        if (!key) return;
-        if (!byName.has(key)) byName.set(key, []);
-        byName.get(key).push(item);
+        // Gruptaki herkesle uyuşmalı: numarasız bir kayıt iki farklı yapımı birbirine bağlamasın
+        const group = groups.find(g => g.every(x => isSameTitle(x, item)));
+        if (group) group.push(item);
+        else groups.push([item]);
     });
-    return Array.from(byName.values()).filter(group => group.length > 1);
+    return groups.filter(group => group.length > 1);
 }
 
 // Aynı adlı kayıtları en dolu olanda birleştirir, diğerlerini siler

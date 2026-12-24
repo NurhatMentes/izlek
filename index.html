@@ -3,6 +3,9 @@
 
 <head>
     <meta charset="UTF-8">
+    <!-- Güvenlik kuralı: yalnızca bu sitenin kodu çalışır, veri yalnızca aşağıdaki adreslere gidebilir.
+         Aşağıdaki satır içi betik değişirse sha256 değeri de değişmeli (testler kontrol eder). -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-BxuHNfbDkCIrE0Jk1ib2Vsfz4CiAnc88lK4YbUpp2oo=' https://www.youtube.com https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://api.themoviedb.org https://image.tmdb.org https://api.tvmaze.com https://static.tvmaze.com https://www.omdbapi.com https://m.media-amazon.com https://api.collectapi.com https://api.github.com https://gist.githubusercontent.com https://noembed.com https://www.youtube.com https://i.ytimg.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>İzlek — dizi ve film takibi</title>
     <meta name="theme-color" content="#6366f1">
@@ -25,9 +28,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Sürüm etiketi: her yayında değiştirin (sw.js içindeki CACHE ile aynı tutun) -->
-    <link rel="stylesheet" href="css/styles.css?v=20261222-1">
+    <link rel="stylesheet" href="css/styles.css?v=20261224-1">
     <!-- Tailwind, `npm run build:css` ile derlenir (tailwind.config.js). Eskiden CDN betiği sayfaya en sona stil eklediği için bu satır styles.css'ten SONRA gelmeli. -->
-    <link rel="stylesheet" href="css/tailwind.css?v=20261222-1">
+    <link rel="stylesheet" href="css/tailwind.css?v=20261224-1">
 </head>
 
 <body class="bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900 min-h-screen">
@@ -112,6 +115,9 @@
             <button id="trailersTab" class="tab-button px-6 py-3 font-medium text-white border-none">
                 <i class="fas fa-play mr-2"></i> Fragmanlar
             </button>
+            <button id="journalTab" class="tab-button px-6 py-3 font-medium text-white border-none">
+                <i class="fas fa-book-open mr-2"></i> Günlük
+            </button>
             <button id="discoverTab" class="tab-button px-6 py-3 font-medium text-white border-none">
                 <i class="fas fa-lightbulb mr-2"></i> Öneriler
             </button>
@@ -132,6 +138,7 @@
                                 <i
                                     class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
                             </div>
+                            <div id="searchSeriesHint" class="search-hint hidden" aria-live="polite"></div>
                         </div>
                         <div class="flex items-center gap-3">
                             <button type="button" id="openSeasonScan" class="btn btn-secondary btn-sm season-scan-btn" title="Tüm dizilerde yeni sezon kontrolü"><i class="fas fa-satellite-dish mr-1"></i> Yeni sezonlar</button>
@@ -277,6 +284,7 @@
                                 <i
                                     class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
                             </div>
+                            <div id="searchMoviesHint" class="search-hint hidden" aria-live="polite"></div>
                         </div>
                         <div class="flex items-center gap-3">
                             <button type="button" id="openCollections" class="btn btn-secondary btn-sm" title="Filmlerinin ait olduğu seriler ve eksikleri"><i class="fas fa-layer-group mr-1"></i> Seriler</button>
@@ -595,7 +603,38 @@
             </div>
         </div>
 
+        <div id="journalContent" class="tab-content hidden">
+            <div class="card p-6 mb-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+                    <h2 class="text-2xl font-bold flex items-center"><i class="fas fa-book-open mr-3 text-indigo-400"></i>Sinema Günlüğü</h2>
+                    <button type="button" class="btn btn-primary btn-sm" data-journal-add=""><i class="fas fa-plus mr-1"></i> İzleyiş ekle</button>
+                </div>
+                <p class="text-sm opacity-80 mb-4">Ne zaman, kiminle izledin ve ne düşündün? Film izlediğinde ve bir sezonu bitirdiğinde kayıt kendiliğinden açılır, gerisini kalemle sen yazarsın. Aynı filmi yıllar sonra yeniden izlersen eski kaydın da durur.</p>
+                <div class="journal-tools">
+                    <button type="button" class="filter-btn active" data-journal-kind="all"><i class="fas fa-list mr-1"></i> Hepsi</button>
+                    <button type="button" class="filter-btn" data-journal-kind="movie"><i class="fas fa-film mr-1"></i> Filmler</button>
+                    <button type="button" class="filter-btn" data-journal-kind="series"><i class="fas fa-tv mr-1"></i> Diziler</button>
+                    <button type="button" class="filter-btn" data-journal-kind="written"><i class="fas fa-feather mr-1"></i> Not yazdıklarım</button>
+                    <label><span class="sr-only">Yıl</span><select id="journalYear" class="form-control text-sm py-1 px-2"></select></label>
+                </div>
+                <div id="journalToday" class="journal-today hidden"></div>
+                <div id="journalBody"></div>
+            </div>
+        </div>
+
         <div id="discoverContent" class="tab-content hidden">
+            <div class="card p-6 mb-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+                    <h2 class="text-2xl font-bold flex items-center"><i class="fas fa-compass mr-3 text-indigo-400"></i>Bugün ne izlemek istersin?</h2>
+                </div>
+                <p class="text-sm opacity-80 mb-4">Bir kategori seç ya da aklından geçeni yaz: "kore tarihi dönem", "yılbaşı", "zaman yolculuğu". Sonuçlar TMDB'den gelir, zevk haritana yakın olanlar öne çıkar.</p>
+                <div class="relative explore-search">
+                    <input type="search" id="exploreSearch" class="form-control pl-10" placeholder="Kategori ya da tema ara..." aria-label="Kategori ya da tema ara" autocomplete="off">
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                </div>
+                <div id="exploreGroups" class="theme-chips explore-groups"></div>
+                <div id="exploreList" class="explore-list"></div>
+            </div>
             <div class="card p-6 mb-6 queue-card">
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
                     <h2 class="text-2xl font-bold flex items-center"><i class="fas fa-bookmark mr-3 text-indigo-400"></i>Sonra İzle <span id="queueCount" class="queue-count"></span></h2>
@@ -640,6 +679,15 @@
                     <div id="yearSummaryBody"></div>
                     <h3 class="heat-title"><i class="fas fa-table-cells mr-2 text-emerald-400"></i>İzleme haritası</h3>
                     <div id="heatmapBody"></div>
+                </section>
+                <section class="year-summary taste mb-6">
+                    <div class="year-summary-head">
+                        <h3><i class="fas fa-fingerprint mr-2 text-pink-400"></i>Zevk Haritası</h3>
+                        <span id="tasteStatus" class="text-sm opacity-80 ml-auto" aria-live="polite"></span>
+                        <button type="button" id="tasteLoad" class="btn btn-primary btn-sm hidden"></button>
+                    </div>
+                    <p class="taste-help">Nelerden hoşlandığın, yalnızca izlediklerin ve verdiğin puanlardan çıkar. Listende bekleyenler sayılmaz.</p>
+                    <div id="tasteBody"></div>
                 </section>
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div class="stats-panel"><h3>Dizi Durumları</h3><div id="statsSeriesStatus"></div></div>
@@ -1248,6 +1296,87 @@
         </div>
     </div>
 
+    <!-- Özel kategori sonuçları -->
+    <div id="exploreModal" class="modal">
+        <div class="modal-content recs-modal-content">
+            <div class="flex items-center justify-between gap-3 mb-1">
+                <h2 id="exploreTitle" class="text-xl font-bold"></h2>
+                <button type="button" id="closeExploreModal" class="close-trailer-btn !text-current" aria-label="Kapat">&times;</button>
+            </div>
+            <p id="exploreDesc" class="text-sm opacity-80 mb-3"></p>
+            <div id="exploreTools" class="theme-toolbar explore-tools"></div>
+            <div id="exploreStatus" class="text-sm opacity-80 mb-4" aria-live="polite"></div>
+            <div id="exploreResults" class="recs-grid"></div>
+        </div>
+    </div>
+
+    <!-- Kendi kategorini kur -->
+    <div id="exploreFormModal" class="modal">
+        <div class="modal-content">
+            <div class="flex items-center justify-between gap-3 mb-3">
+                <h2 id="exploreFormTitle" class="text-xl font-bold"></h2>
+                <button type="button" id="closeExploreForm" class="close-trailer-btn !text-current" aria-label="Kapat">&times;</button>
+            </div>
+            <form id="exploreForm" novalidate>
+                <div class="form-group"><label for="exploreFormName">Adı</label><input type="text" id="exploreFormName" class="form-control" maxlength="60" placeholder="Örn. 90'lar Japon korkusu"></div>
+                <div class="form-pair">
+                    <div class="form-group"><label for="exploreFormKind">Dizi mi film mi?</label><select id="exploreFormKind" class="form-control"><option value="all">İkisi de</option><option value="series">Dizi</option><option value="movie">Film</option></select></div>
+                    <div class="form-group"><label for="exploreFormCountry">Ülke</label><select id="exploreFormCountry" class="form-control"></select></div>
+                    <div class="form-group"><label for="exploreFormGenre">Tür</label><select id="exploreFormGenre" class="form-control"></select></div>
+                    <div class="form-group"><label for="exploreFormMin">En düşük TMDB puanı</label><input type="number" id="exploreFormMin" class="form-control" min="0" max="10" step="0.5" placeholder="Fark etmez"></div>
+                    <div class="form-group"><label for="exploreFormFrom">Şu yıldan</label><input type="number" id="exploreFormFrom" class="form-control" min="1900" max="2100" placeholder="Fark etmez"></div>
+                    <div class="form-group"><label for="exploreFormTo">Şu yıla</label><input type="number" id="exploreFormTo" class="form-control" min="1900" max="2100" placeholder="Fark etmez"></div>
+                </div>
+                <div class="form-group">
+                    <label for="exploreFormKeywords">Temalar</label>
+                    <input type="text" id="exploreFormKeywords" class="form-control" list="exploreThemes" autocomplete="off" placeholder="Örn. Perili ev, Lanet">
+                    <datalist id="exploreThemes"></datalist>
+                    <small class="form-hint">Virgülle ayır; birini taşıması yeter. Listede olmayan temayı İngilizce yaz.</small>
+                </div>
+                <p id="exploreFormError" class="form-error" role="alert"></p>
+                <div class="form-actions">
+                    <button type="button" id="exploreFormDelete" class="btn btn-secondary hidden"><i class="fas fa-trash mr-1"></i> Sil</button>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-check mr-1"></i> Kaydet ve göster</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Günlük kaydı -->
+    <div id="journalModal" class="modal">
+        <div class="modal-content">
+            <div class="flex items-center justify-between gap-3 mb-3">
+                <h2 id="journalFormTitle" class="text-xl font-bold"></h2>
+                <button type="button" id="closeJournalModal" class="close-trailer-btn !text-current" aria-label="Kapat">&times;</button>
+            </div>
+            <form id="journalForm" novalidate>
+                <div id="journalPickRow" class="form-group">
+                    <label for="journalPick">Ne izledin?</label>
+                    <input type="text" id="journalPick" class="form-control" list="journalTitles" autocomplete="off" placeholder="Listendeki bir film ya da dizi">
+                    <datalist id="journalTitles"></datalist>
+                </div>
+                <div class="form-pair">
+                    <div class="form-group"><label for="journalDate">Tarih</label><input type="date" id="journalDate" class="form-control"></div>
+                    <div class="form-group"><label for="journalTime">Saat</label><input type="time" id="journalTime" class="form-control"></div>
+                    <div class="form-group"><label for="journalRating">Puanın</label><input type="number" id="journalRating" class="form-control" min="0" max="10" step="0.5" placeholder="0-10"></div>
+                    <div class="form-group"><label for="journalWho">Kiminle?</label><input type="text" id="journalWho" class="form-control" list="journalWhoList" maxlength="80" autocomplete="off" placeholder="Tek başıma"><datalist id="journalWhoList"></datalist></div>
+                    <div id="journalSeasonRow" class="form-group"><label for="journalSeason">Hangi sezon?</label><input type="number" id="journalSeason" class="form-control" min="1" placeholder="Tüm dizi"></div>
+                </div>
+                <small id="journalRatingHint" class="form-hint"></small>
+                <div class="form-group">
+                    <label for="journalNote">Ne düşündün?</label>
+                    <textarea id="journalNote" class="form-control" rows="3" maxlength="1000" placeholder="Bir cümle yeter"></textarea>
+                </div>
+                <label class="journal-check"><input type="checkbox" id="journalSpoiler"> Spoiler içeriyor, notu gizli göster</label>
+                <p id="journalFormError" class="form-error" role="alert"></p>
+                <div class="form-actions">
+                    <button type="button" id="journalDelete" class="btn btn-secondary"><i class="fas fa-trash mr-1"></i> Kaydı sil</button>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-check mr-1"></i> Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Yıl sonu hikâyesi -->
     <div id="storyModal" class="modal">
         <div class="story" data-tone="0" tabindex="-1" role="dialog" aria-modal="true" aria-label="Yıl sonu hikâyesi">
@@ -1484,21 +1613,25 @@
 
 
     <!-- Uygulama kodu: dosyalar bu sırayla yüklenir, main.js en sonda -->
-    <script src="js/core.js?v=20261222-1"></script>
-    <script src="js/upcoming.js?v=20261222-1"></script>
-    <script src="js/cards.js?v=20261222-1"></script>
-    <script src="js/forms.js?v=20261222-1"></script>
-    <script src="js/autofill.js?v=20261222-1"></script>
-    <script src="js/tracking.js?v=20261222-1"></script>
-    <script src="js/sync.js?v=20261222-1"></script>
-    <script src="js/recommendations.js?v=20261222-1"></script>
-    <script src="js/sorting.js?v=20261222-1"></script>
-    <script src="js/extras.js?v=20261222-1"></script>
-    <script src="js/episodes.js?v=20261222-1"></script>
-    <script src="js/titles.js?v=20261222-1"></script>
-    <script src="js/story.js?v=20261222-1"></script>
-    <script src="js/share.js?v=20261222-1"></script>
-    <script src="js/main.js?v=20261222-1"></script>
+    <script src="js/core.js?v=20261224-1"></script>
+    <script src="js/merge.js?v=20261224-1"></script>
+    <script src="js/upcoming.js?v=20261224-1"></script>
+    <script src="js/cards.js?v=20261224-1"></script>
+    <script src="js/forms.js?v=20261224-1"></script>
+    <script src="js/autofill.js?v=20261224-1"></script>
+    <script src="js/tracking.js?v=20261224-1"></script>
+    <script src="js/sync.js?v=20261224-1"></script>
+    <script src="js/recommendations.js?v=20261224-1"></script>
+    <script src="js/sorting.js?v=20261224-1"></script>
+    <script src="js/extras.js?v=20261224-1"></script>
+    <script src="js/episodes.js?v=20261224-1"></script>
+    <script src="js/titles.js?v=20261224-1"></script>
+    <script src="js/story.js?v=20261224-1"></script>
+    <script src="js/share.js?v=20261224-1"></script>
+    <script src="js/journal.js?v=20261224-1"></script>
+    <script src="js/taste.js?v=20261224-1"></script>
+    <script src="js/explore.js?v=20261224-1"></script>
+    <script src="js/main.js?v=20261224-1"></script>
 </body>
 
 </html>

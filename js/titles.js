@@ -109,7 +109,7 @@ function renderCollectionStrip(collection, currentId) {
                     return `
                     <li>
                         <button type="button" class="collection-part${seen ? ' is-watched' : item ? ' is-listed' : ' is-missing'}${item && String(item.id) === String(currentId) ? ' is-current' : ''}" ${attrs} title="${esc(rec.title)}${rec.year ? ' (' + esc(rec.year) + ')' : ''}">
-                            <span class="collection-poster">${poster ? `<img src="${esc(poster)}" alt="" loading="lazy" onerror="handleImageError(this)">` : '<i class="fas fa-film"></i>'}<b>${i + 1}</b></span>
+                            <span class="collection-poster">${poster ? `<img src="${esc(poster)}" alt="" loading="lazy">` : '<i class="fas fa-film"></i>'}<b>${i + 1}</b></span>
                             <span class="collection-name">${esc(rec.title)}</span>
                             <span class="collection-state"><i class="fas ${seen ? 'fa-check' : item ? 'fa-bookmark' : 'fa-plus'}"></i> ${esc(state)}</span>
                         </button>
@@ -174,7 +174,7 @@ function renderPeople(people) {
             <div class="cast-list">
                 ${people.map(p => `
                     <button type="button" class="cast-person${p.maker ? ' is-maker' : ''}" data-person="${esc(p.id)}" title="${esc(p.name)}: listendeki ve diğer işleri">
-                        <span class="cast-photo">${p.photo ? `<img src="${esc(p.photo)}" alt="" loading="lazy" onerror="handleImageError(this)">` : `<i class="fas fa-user"></i>`}</span>
+                        <span class="cast-photo">${p.photo ? `<img src="${esc(p.photo)}" alt="" loading="lazy">` : `<i class="fas fa-user"></i>`}</span>
                         <span class="cast-name">${esc(p.name)}</span>
                         ${p.role ? `<span class="cast-role">${esc(p.role)}</span>` : ''}
                     </button>`).join('')}
@@ -347,7 +347,7 @@ function renderPersonModal() {
     const statusOf = ({ rec, item }) => rec.kind === 'series' ? getStatusText(getSeriesStatus(item)) : item.watched ? 'İzlendi' : 'İzlenecek';
     body.innerHTML = `
         <div class="person-head">
-            <div class="person-photo">${data.photo ? `<img src="${esc(data.photo)}" alt="" onerror="handleImageError(this)">` : '<i class="fas fa-user"></i>'}</div>
+            <div class="person-photo">${data.photo ? `<img src="${esc(data.photo)}" alt="">` : '<i class="fas fa-user"></i>'}</div>
             <div>
                 <h2 class="person-name">${esc(data.name)}</h2>
                 <p class="person-meta">${esc([personAge(data), data.place].filter(Boolean).join(' · '))}</p>
@@ -361,7 +361,7 @@ function renderPersonModal() {
                 const poster = safeUrl(w.item.imageUrl || w.rec.poster);
                 return `
                 <button type="button" class="person-work" data-go-card="${w.rec.kind}:${esc(w.item.id)}">
-                    <span class="collection-poster">${poster ? `<img src="${esc(poster)}" alt="" loading="lazy" onerror="handleImageError(this)">` : '<i class="fas fa-film"></i>'}</span>
+                    <span class="collection-poster">${poster ? `<img src="${esc(poster)}" alt="" loading="lazy">` : '<i class="fas fa-film"></i>'}</span>
                     <span class="collection-name">${esc(w.item.name)}</span>
                     ${w.rec.role ? `<span class="cast-role">${esc(w.rec.role)}</span>` : ''}
                     <span class="collection-state">${esc(statusOf(w))}</span>

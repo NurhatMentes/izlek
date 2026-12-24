@@ -29,6 +29,9 @@ Verilerin tarayıcında kalır; istersen kendi GitHub hesabın üzerinden cihazl
 - **Otomatik doldurma:** adı yaz, listeden seç; poster, açıklama, fragman, sezonlar ve platform TMDB'den gelir.
 - **Yeni sezon takibi:** tek tıkla ya da haftada bir kendiliğinden tüm dizilerini tarar; çıkmış sezonu ekler, tarihi belli olanı kartta geri sayımla gösterir.
 - **Sırada ne var?:** bir yapımın temalarına (zaman yolculuğu, paralel evren…) göre isabetli dizi ve film önerileri.
+- **Sinema günlüğü:** her izleyişin tarihi, puanı, notu ve kiminle izlediğin; tekrar izlesen de eskisi kaybolmaz.
+- **Zevk haritası:** hangi türleri, temaları ve kişileri sevdiğin, yalnızca izlediklerinden ve puanlarından çıkar.
+- **Özel kategoriler:** "Kore tarihi dönem", "yılbaşı özel", "beyin yakan" gibi hazır listeler; istersen kendininkini kur.
 - **Sonra izle kuyruğu:** beğendiğin önerileri sıraya koy, "Ne izlesem?" oradan da seçsin.
 - **Detay penceresi:** posterine tıkla; sezonlar, sıradaki bölüm, "nerede kaldım" notu ve tüm ayrıntılar orada. Oklarla bir sonrakine geç.
 - **Cihazlar arası senkron:** kendi GitHub hesabındaki gizli bir gist üzerinden, hesap açmadan.
@@ -46,6 +49,10 @@ Verilerin tarayıcında kalır; istersen kendi GitHub hesabın üzerinden cihazl
 | **Sonra izle kuyruğu** (açık tema) | **Yeni sezonlar:** toplu ve haftalık kontrol |
 | ![Yıllık özet](docs/screenshots/08-yillik-ozet.jpg) | ![Telefonda](docs/screenshots/10-telefon.jpg) |
 | **Yıllık özet** | **Telefonda** küçük kartlar |
+| ![Sinema günlüğü](docs/screenshots/11-gunluk.jpg) | ![Zevk haritası](docs/screenshots/12-zevk-haritasi.jpg) |
+| **Sinema günlüğü** | **Zevk haritası** (açık tema) |
+| ![Özel kategoriler](docs/screenshots/13-ozel-kategoriler.jpg) | ![Kategori sonucu](docs/screenshots/14-kategori.jpg) |
+| **Özel kategoriler:** zamanı gelen en başta | **Kategori sonucu:** zevkine yakın olanlar önce |
 
 <p align="center"><img src="docs/screenshots/09-ozet-gorseli.jpg" width="360" alt="İndirilebilir yıllık özet görseli"><br><em>Yıllık özet tek tıkla paylaşılabilir bir görsel olarak iner.</em></p>
 
@@ -103,12 +110,25 @@ Verilerin tarayıcında kalır; istersen kendi GitHub hesabın üzerinden cihazl
 - **Bağlantıdan ekle:** IMDb, TMDB, YouTube, Letterboxd bağlantısı ya da Netflix'in paylaşım metnini yapıştır, yapım bulunup ekleme penceresi dolu açılsın.
 - **Android paylaş menüsü:** İzlek telefona uygulama olarak kuruluysa başka bir uygulamada "Paylaş → İzlek" aynı işi yapar (iPhone bu özelliği desteklemez).
 
+### 📖 Sinema günlüğü
+- Film izlediğinde ve bir sezonu bitirdiğinde kayıt kendiliğinden açılır; puan, tek cümle not ve kiminle izlediğini kalemle eklersin.
+- Tekrar izleyişler ayrı kayıttır ("2. izleyiş"). Spoiler işaretli notlar gizli başlar.
+- **Geçmişte bugün:** önceki yıllarda aynı gün izlediklerin. Bölüm bölüm izlediklerin de gün altında özetlenir.
+- Bir yapımın bütün izleyişleri detay penceresinde, "Günlüğün" bölümünde.
+- Günlükten önce izlediğin filmler son izleme tarihleriyle görünür.
+
+### 🧭 Özel kategoriler
+- **Öneriler** sekmesinde altı grupta hazır kategoriler: ruh hâli, dönem ve tarih, özel günler, ülke sinemaları, konular ve seninkiler. Zamanı gelen özel gün (ör. aralıkta "Yılbaşı özel") en başa geçer.
+- Aklından geçeni yaz: "kore tarihi dönem filmleri", "zaman yolculuğu"… Dizi ve film arama kutuları da uyan kategoriyi önerir.
+- **Kendi kategorini kur:** ülke, tür, yıl aralığı, tema ve en düşük puanı birleştir; kategorin cihazların arasında eşitlenir.
+- Sonuçlar TMDB'den gelir; kategorinin isabeti yapımlara TMDB'de girilmiş temalara bağlıdır.
+
 ### 💡 Öneriler ve "Sırada ne var?"
 - Karttaki 💡 düğmesi o yapımın **temalarını** (TMDB anahtar kelimeleri, Türkçeleştirilmiş) çip olarak gösterir.
 - **Nokta atışı:** her temanın yapımlarını toplayıp kaynak yapımla en çok ortak teması olanları başa koyar; nadir temalar daha belirleyici sayılır. Kartlarda "4/6 ortak tema" göstergesi var.
 - Temaları birlikte seçebilirsin (ör. Zaman yolculuğu + Paralel evren): yalnızca hepsini taşıyanlar kalır. Dizi/Film süzgeci ve "Daha fazla göster".
 - **Benzerleri:** "bunu sevenler bunları da izledi".
-- **Öneriler sekmesi:** puan verdiğin, bitirdiğin ve son izlediğin yapımlara göre kişisel öneriler.
+- **Öneriler sekmesi:** puan verdiğin, bitirdiğin ve son izlediğin yapımlara göre kişisel öneriler. 6'nın altında puan verdiklerin hesaba katılmaz, zevk haritana yakın türler öne geçer.
 - "Listeme Ekle" ekleme penceresini bilgileri dolu açar; tema üzerinden eklerken tema adı etiket olarak önerilir.
 
 ### 🔖 Sonra izle kuyruğu
@@ -140,6 +160,7 @@ Verilerin tarayıcında kalır; istersen kendi GitHub hesabın üzerinden cihazl
 
 ### 📊 İstatistikler ve yıllık özet
 - İzlenen bölüm, tamamlanan dizi, kategori ve platform dağılımı, en sevdiklerin, son izlenenler.
+- **Zevk haritası:** tür, tema, kişi, ülke ve dönemlere ilgin. Hem ne kadar izlediğine hem de kendi ortalamana göre kaç verdiğine bakar; listende bekleyenler sayılmaz. Temaya basınca aynı temalı yapımlar açılır.
 - **Yıllık özet:** seçtiğin yılda izlediğin bölüm ve film sayısı, toplam süre, türler, platformlar ve yılın favorileri.
 - **İzleme haritası:** yılın her günü bir kare; en uzun seri, en çok izlediğin gün ve günlük rekor.
 - **Hikâyeyi izle:** yılın özeti tam ekran, kendiliğinden ilerleyen ekranlar hâlinde; sonunda görsel telefonun paylaş menüsüyle gönderilebilir.
@@ -182,7 +203,8 @@ Her değişiklik birkaç saniye içinde buluta yazılır; uygulama açılınca, 
 
 ### Nerede saklanır?
 - Tüm veriler **tarayıcının yerel depolamasında** (localStorage) tutulur; bir sunucuya gönderilmez.
-- Otomatik senkronu açarsan bir kopyası **kendi GitHub hesabındaki gizli gist**'te durur.
+- Otomatik senkronu açarsan bir kopyası **kendi GitHub hesabındaki gizli gist**'te durur (günlük notların dahil).
+- İki cihazda aynı kaydın farklı alanlarını değiştirirsen ikisi de korunur; aynı alanı değiştirirsen son değişiklik geçerlidir.
 - Uygulama internetsiz de açılır; otomatik doldurma, öneriler ve senkron için internet gerekir.
 
 ### API anahtarları
@@ -191,8 +213,11 @@ Her değişiklik birkaç saniye içinde buluta yazılır; uygulama açılınca, 
 - Proje eskiden **İzleme Takip** adıyla `nurhatmentes.github.io/Series-Film-Checklist` adresindeydi. Adres aynı alan adında kaldığı için o tarayıcıdaki verilerin yeni adreste de durur; telefona kurduğun uygulamayı ve yer imlerini yeni adresle yeniden eklemen yeterli.
 - GitHub anahtarı yalnızca "gist" iznine sahip olmalı; repolarına erişemez. Şüphe hâlinde anahtarı sağlayıcının sitesinden iptal edip yenisini oluştur.
 
+### Sayfa koruması
+- Sayfadaki güvenlik kuralı (CSP) yalnızca sitenin kendi koduna, YouTube oynatıcısına ve iki QR kitaplığına izin verir; sayfa verisi yalnızca kullanılan servislerin adreslerine gönderilebilir. Bu, olası bir açığın anahtarlarını çalmasını zorlaştırır ama kötü niyetli bir tarayıcı eklentisine karşı korumaz.
+
 ### Yedekleme
-- **Yedek Al:** tüm verilerini (izleme günlüğü ve sonra izle kuyruğu dahil) tarihli bir JSON dosyası olarak indirir; "Posterleri ekle" açıksa küçültülmüş posterler de dosyaya gömülür.
+- **Yedek Al:** tüm verilerini (günlük, kendi kategorilerin ve sonra izle kuyruğu dahil) tarihli bir JSON dosyası olarak indirir; "Posterleri ekle" açıksa küçültülmüş posterler de dosyaya gömülür.
 - **Geri Yükle:** yüklemeden önce onay ister; mevcut veriler tarayıcıda ayrıca saklanır. Eski sürümlerin yedekleri de okunur.
 
 | Risk | Çözüm |
@@ -210,6 +235,7 @@ css/styles.css           Stiller (tema değişkenleri dahil)
 css/tailwind.css         Önceden derlenmiş Tailwind (npm run build:css)
 js/                      Uygulama kodu; index.html'deki sırayla, aynı global kapsamda yüklenir
   core.js                Ortak yardımcılar, veri modeli, görünüm, pencereler
+  merge.js               Cihazlar arası alan alan birleştirme
   upcoming.js            Yakında çıkacaklar, takvim, .ics ve abonelik, fragmanlar
   cards.js               Dizi/film kartları, detay penceresi, poster önizlemesi
   forms.js               Arama, ekleme/düzenleme formları, sekmeler, yedek
@@ -223,6 +249,9 @@ js/                      Uygulama kodu; index.html'deki sırayla, aynı global k
   titles.js              Film serileri, oyuncular ve yönetmenler
   story.js               İzleme haritası, yıl sonu hikâyesi
   share.js               Bağlantıdan / paylaş menüsünden ekleme
+  journal.js             Sinema günlüğü
+  taste.js               Zevk haritası
+  explore.js             Özel kategoriler (yeni kategori: EXPLORE_SETS)
   main.js                Uygulamayı başlatır (en son yüklenir)
 sw.js                    Service worker (çevrimdışı çalışma)
 manifest.webmanifest     PWA bilgileri
@@ -248,9 +277,18 @@ npm test
 Testler `js/` dosyalarını index.html'deki sırayla jsdom içinde çalıştırır; veri dönüşümü, Türkçe arama, XSS koruması, senkron birleştirme, sezon işlemleri, yeni sezon kontrolü, tema gezgini, sonra izle kuyruğu ve kart davranışlarını kapsar. CI her push'ta tüm JS dosyalarının sözdizimini, testleri, `htmlhint`'i ve Tailwind çıktısının güncelliğini denetler.
 
 ### Yayınlama
-`main` dalına her push'ta GitHub Actions siteyi GitHub Pages'e yayınlar. CSS ya da JS değiştiğinde, tarayıcıların eski dosyada takılı kalmaması için `index.html` içindeki tüm `?v=` etiketlerini ve `sw.js` içindeki önbellek adını **aynı yeni değere** güncelle.
+`main` dalına her push'ta GitHub Actions siteyi GitHub Pages'e yayınlar. CSS ya da JS değiştiğinde, tarayıcıların eski dosyada takılı kalmaması için `index.html` içindeki tüm `?v=` etiketlerini ve `sw.js` içindeki önbellek adını **aynı yeni değere** güncelle. `index.html` içindeki satır içi betiği değiştirirsen CSP'deki sha256 değerini de yenile (test doğru değeri denetler); yeni bir servise istek atacaksan adresini `connect-src`'ye ekle.
 
 ## Sürüm notları
+
+### v2.7.0
+- Sinema günlüğü, zevk haritası, özel kategoriler ve kendi kategorini kurma
+- Günlük, reddedilen öneriler ve kendi kategorilerin cihazlar arasında eşitlenir; izleme günlüğündeki 3000 satır sınırı kalktı
+- Senkron kayıtları alan alan birleştirir: iki cihazdaki farklı değişiklikler birbirini ezmez
+- Düşük puan verilen yapımlar artık öneri üretmez
+- Aynı adlı farklı filmler (eski ve yeni çevrim) yinelenen sayılmaz
+- Firefox'ta değişiklikten hemen sonra senkron başlamıyordu, düzeltildi
+- Sayfaya güvenlik kuralı (CSP) eklendi
 
 ### v2.6.0
 - Bölüm listesi ve haftalık yeni bölüm takibi

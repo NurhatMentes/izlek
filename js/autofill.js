@@ -1260,4 +1260,5 @@ function renderStats() {
         : '<p class="text-sm opacity-70">Henüz izleme kaydı yok.</p>';
 
     renderYearSummary();
+    renderTaste();
 }

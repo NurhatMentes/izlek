@@ -467,7 +467,7 @@ function renderTrailersTab() {
                  data-title="${esc(item.name)}"
                  data-video-id="${esc(item.videoId)}">
                 <div class="w-20 h-12 rounded-lg overflow-hidden bg-black/20 flex-shrink-0">
-                    <img src="${thumbUrl}" alt="${esc(item.name)}" class="w-full h-full object-cover" loading="lazy" onerror="handleImageError(this)">
+                    <img src="${thumbUrl}" alt="${esc(item.name)}" class="w-full h-full object-cover" loading="lazy">
                 </div>
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2">

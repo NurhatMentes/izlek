@@ -18,6 +18,7 @@ function dismissRec(key) {
     const set = getDismissedRecs();
     set.add(key);
     __origSetItem('dismissedRecs', JSON.stringify(Array.from(set)));
+    scheduleCloudSync(); // öbür cihazda da önerilmesin
 }
 
 function recKey(kind, id) {
@@ -57,7 +58,8 @@ function mapTmdbResult(kind, r) {
         poster: r.poster_path ? TMDB_IMG + 'w342' + r.poster_path : '',
         overview: r.overview || '',
         vote: r.vote_average ? Math.round(r.vote_average * 10) / 10 : null,
-        voteCount: r.vote_count || 0
+        voteCount: r.vote_count || 0,
+        genres: r.genre_ids || (r.genres || []).map(g => g.id)
     };
 }
 
@@ -94,7 +96,7 @@ function renderRecCard(rec, reason, extra = {}) {
     return `
         <div class="rec-card${extra.poster ? ' rec-card--poster' : ''}" data-rec-key="${esc(key)}">
             <div class="rec-poster">
-                ${poster ? `<img src="${esc(poster)}" alt="${esc(rec.title)}" loading="lazy" onerror="handleImageError(this)">` : '<div class="rec-noposter"><i class="fas fa-image"></i></div>'}
+                ${poster ? `<img src="${esc(poster)}" alt="${esc(rec.title)}" loading="lazy">` : '<div class="rec-noposter"><i class="fas fa-image"></i></div>'}
                 <button type="button" class="rec-play" data-rec-trailer="${esc(key)}" title="Fragmanı izle" aria-label="${esc(rec.title)} fragmanını izle"><i class="fas fa-play"></i></button>
                 <span class="rec-type">${typeText}</span>
                 ${rec.vote ? `<span class="rec-vote"><i class="fas fa-star"></i> ${esc(rec.vote)}</span>` : ''}
@@ -156,7 +158,11 @@ const THEME_TR = {
     'pirate': 'Korsan', 'treasure': 'Hazine', 'dinosaur': 'Dinozor', 'giant monster': 'Dev canavar', 'kaiju': 'Kaiju',
     'anthology': 'Antoloji', 'dark comedy': 'Kara mizah', 'satire': 'Hiciv', 'mockumentary': 'Sahte belgesel', 'sitcom': 'Sitcom',
     'neo-noir': 'Neo-noir', 'film noir': 'Kara film', 'steampunk': 'Steampunk', 'fairy tale': 'Masal', 'afterlife': 'Öbür dünya',
-    'death': 'Ölüm', 'grief': 'Yas', 'immortality': 'Ölümsüzlük', 'reincarnation': 'Reenkarnasyon', 'fate': 'Kader', 'destiny': 'Kader'
+    'death': 'Ölüm', 'grief': 'Yas', 'immortality': 'Ölümsüzlük', 'reincarnation': 'Reenkarnasyon', 'fate': 'Kader', 'destiny': 'Kader',
+    'secret society': 'Gizli örgüt', 'lost civilization': 'Kayıp uygarlık', 'ancient civilization': 'Antik uygarlık', 'archaeology': 'Arkeoloji', 'atlantis': 'Atlantis',
+    'ancient egypt': 'Antik Mısır', 'ancient greece': 'Antik Yunan', 'joseon dynasty': 'Joseon hanedanı', 'period drama': 'Dönem draması', 'christmas': 'Noel ve yılbaşı',
+    'halloween': 'Cadılar Bayramı', 'plot twist': 'Ters köşe', 'philosophy': 'Felsefe', 'existentialism': 'Varoluş', 'folklore': 'Halk efsanesi', 'gladiator': 'Gladyatör',
+    'post-apocalyptic': 'Kıyamet sonrası', 'simulated reality': 'Simüle gerçeklik', 'romance': 'Aşk', 'winter': 'Kış', 'summer': 'Yaz', 'submarine': 'Denizaltı', 'desert': 'Çöl'
 };
 // Tema olmayan, yapım tekniğiyle ilgili anahtar kelimeler
 const THEME_NOISE = /^(based on (novel|book|novel or book|play|short story|young adult novel)|woman director|duringcreditsstinger|aftercreditsstinger|sequel|remake|reboot|spin off|prequel|miniseries|mini-series|tv series|limited series|3d|imax|live action|black and white|independent film|netflix|.* tv series|.*ed$)/i;
@@ -412,15 +418,19 @@ async function showSimilarFor(kind, id) {
 }
 
 // --- Keşfet: tüm listeye göre kişisel öneriler ---
+const SEED_MIN_RATING = 6; // bunun altında puan verilen yapım "sevdiğin" sayılmaz
+const LOVED_RATING = 7;
+
 function pickSeedItems() {
     const candidates = [
         ...seriesData.map(s => ({ kind: 'series', item: s, status: getSeriesTotals(s).status })),
         ...moviesData.map(m => ({ kind: 'movie', item: m, status: m.watched ? 'completed' : 'planning' }))
-    ].filter(c => c.status !== 'dropped');
+    ].filter(c => c.status !== 'dropped' && !(c.item.myRating != null && c.item.myRating < SEED_MIN_RATING));
 
     const score = c => {
         let s = 0;
-        if (c.item.myRating != null) s += c.item.myRating * 2;
+        // Puansız yapım ortalama sayılır; yüksek puan öne çıkarır, orta puan geri düşürür
+        s += (c.item.myRating != null ? c.item.myRating : 6.5) * 2;
         if (c.status === 'completed') s += 6;
         else if (c.status === 'watching') s += 5;
         if (c.item.imdbRating) s += Number(c.item.imdbRating);
@@ -454,18 +464,20 @@ async function buildDiscoverRecommendations(onProgress) {
         recs.slice(0, 15).forEach((rec, index) => {
             const key = recKey(rec.kind, rec.id);
             if (dismissed.has(key) || isInMyList(rec.kind, rec)) return;
-            const entry = pool.get(key) || { rec, score: 0, reasons: [] };
+            const entry = pool.get(key) || { rec, score: 0, reasons: [], loved: false };
             // Birden fazla favoride çıkan ve listede üst sıralarda olanlar öne geçer
             entry.score += 1 + seed.weight / 20 + (15 - index) / 30;
             if (!entry.reasons.includes(seed.item.name)) entry.reasons.push(seed.item.name);
+            if (seed.item.myRating >= LOVED_RATING) entry.loved = true;
             pool.set(key, entry);
         });
     }
+    const profile = buildTasteProfile();
     const results = Array.from(pool.values())
-        .map(e => ({ ...e, score: e.score + (e.rec.vote || 0) / 10 + Math.min(e.rec.voteCount, 5000) / 20000 }))
+        .map(e => ({ ...e, score: e.score + (e.rec.vote || 0) / 10 + Math.min(e.rec.voteCount, 5000) / 20000 + genreAffinity(profile, e.rec) }))
         .sort((a, b) => b.score - a.score)
         .slice(0, 40)
-        .map(e => ({ rec: e.rec, reason: e.reasons.slice(0, 2).join(' ve ') + ' sevdiğin için' }));
+        .map(e => ({ rec: e.rec, reason: e.reasons.slice(0, 2).join(' ve ') + (e.loved ? ' sevdiğin için' : ' izlediğin için') }));
     __origSetItem('discoverCache', JSON.stringify({ at: Date.now(), results }));
     return results;
 }

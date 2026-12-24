@@ -149,7 +149,7 @@ function buildStorySlides(year) {
         <p class="story-kicker">İzlek ile</p>
         <h2 class="story-year">${year}</h2>
         <p class="story-lead">Bu yıl ${summary.titles} yapımın izini sürdün. Bakalım yol nereden geçmiş.</p>
-        ${posters.length ? `<div class="story-fan">${posters.slice(0, 3).map(src => `<img src="${esc(src)}" alt="" onerror="this.remove()">`).join('')}</div>` : ''}` });
+        ${posters.length ? `<div class="story-fan">${posters.slice(0, 3).map(src => `<img src="${esc(src)}" alt="" data-drop-on-error>`).join('')}</div>` : ''}` });
 
     slides.push({ tone: 1, html: `
         <p class="story-kicker">Ekran başında</p>
@@ -183,7 +183,7 @@ function buildStorySlides(year) {
         const src = storyPosters([top[0].name])[0];
         slides.push({ tone: 4, html: `
             <p class="story-kicker">En çok izlediğin</p>
-            ${src ? `<img class="story-poster" src="${esc(src)}" alt="" onerror="this.remove()">` : ''}
+            ${src ? `<img class="story-poster" src="${esc(src)}" alt="" data-drop-on-error>` : ''}
             <h2 class="story-title">${esc(top[0].name)}</h2>
             <p class="story-lead">${top[0].count} izleme${top.length > 1 ? `. Ardından ${esc(top.slice(1).map(t => t.name).join(' ve '))}` : ''}.</p>` });
     }

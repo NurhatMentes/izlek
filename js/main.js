@@ -3,12 +3,16 @@
 
 // Initialize the app
 initApp();
+setupImageErrorHandling();
 setupCloudSync();
 setupRecommendations();
 setupExtras();
 setupEpisodes();
 setupTitles();
 setupStory();
+setupJournal();
+setupTaste();
+setupExplore();
 
 // Son açık sekmeyi hatırla
 try {

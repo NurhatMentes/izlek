@@ -82,7 +82,7 @@ function renderPoster(item, badgeClass, badgeText, options = {}) {
         : '';
     return `<div class="mb-4 ${aspectClass} poster-wrapper${openAttrs ? ' is-clickable' : ''}"${previewAttrs}${openAttrs}>
         <span class="poster-badge status-badge ${badgeClass}">${esc(badgeText)}</span>
-        <img src="${esc(imageUrl)}" alt="${esc(item.name)}" class="w-full h-full object-cover" loading="lazy" onerror="handleImageError(this)">
+        <img src="${esc(imageUrl)}" alt="${esc(item.name)}" class="w-full h-full object-cover" loading="lazy">
         <div class="poster-overlay"></div>
         ${countdown}
         <div class="poster-info"><span class="title">${esc(item.name)}</span>${item.imdbRating ? `<span class="meta"><i class="fas fa-star text-yellow-400"></i> ${esc(item.imdbRating)}</span>` : ''}</div>
@@ -405,7 +405,7 @@ function renderPinnedCard(kind, item) {
             </label>
             <button type="button" class="pinned-poster" data-open-card="${esc(item.id)}" title="${esc(item.name)} kartını aç">
                 ${poster
-                    ? `<img src="${esc(poster)}" alt="${esc(item.name)}" loading="lazy" onerror="handleImageError(this)">`
+                    ? `<img src="${esc(poster)}" alt="${esc(item.name)}" loading="lazy">`
                     : '<span class="pinned-noposter"><i class="fa-solid fa-image"></i></span>'}
             </button>
             <div class="pinned-body">
@@ -469,6 +469,7 @@ function renderCardDetail() {
     updateCardDetailNav();
     loadDetailEpisodes();
     loadDetailExtras();
+    renderDetailJournal();
 }
 
 function openCardDetail(kind, id) {
@@ -1206,7 +1207,7 @@ function renderYouTubeFallback(container, videoId, title, code) {
         : 'Sayfa dosya (file://) olarak açıldığı için video burada oynatılamıyor.';
     container.innerHTML = `
         <a class="yt-fallback" href="${esc(watchUrl)}" target="_blank" rel="noopener" title="YouTube'da izle">
-            <img src="https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/hqdefault.jpg" alt="${esc(title || '')}" onerror="handleImageError(this)">
+            <img src="https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/hqdefault.jpg" alt="${esc(title || '')}">
             <span class="yt-fallback-overlay">
                 <span class="yt-fallback-play"><i class="fab fa-youtube"></i></span>
                 <span class="yt-fallback-text">YouTube'da izle</span>

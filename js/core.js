@@ -6,7 +6,7 @@ let pushDebounceTimer = null;
 let peerPushDebounceTimer = null;
 let connectTimeoutTimer = null;
 // --- Genel yardımcılar ---
-const DATA_KEYS = ['seriesData', 'moviesData', 'categoriesData', 'tagsData', 'deletedItems', 'watchQueue'];
+const DATA_KEYS = ['seriesData', 'moviesData', 'categoriesData', 'tagsData', 'deletedItems', 'watchQueue', 'watchJournal', 'discoverSets'];
 const DEFAULT_CATEGORIES = [
     { id: 1, name: 'Aksiyon', color: '#ef4444' },
     { id: 2, name: 'Komedi', color: '#f59e0b' },
@@ -284,7 +284,7 @@ function normalizeTagsData(list) {
 }
 
 function normalizeDeleted(value) {
-    const base = { series: {}, movies: {}, categories: {}, tags: {} };
+    const base = { series: {}, movies: {}, categories: {}, tags: {}, journal: {}, sets: {} };
     if (!value || typeof value !== 'object') return base;
     Object.keys(base).forEach(k => {
         if (value[k] && typeof value[k] === 'object') base[k] = { ...value[k] };
@@ -358,6 +358,7 @@ function getAllDataPayload() {
         tags: tagsData,
         deleted: deletedItems,
         queue: getQueueState(),
+        ...getPersonalState(),
         dataVersion: 2,
         updatedAt: Date.now(),
         origin: window.location.origin
@@ -405,7 +406,7 @@ function updateSeriesWatchProgress(seriesId, seasonId, delta) {
     series.updatedAt = now;
     refreshSeriesLastWatched(series);
     localStorage.setItem('seriesData', JSON.stringify(seriesData));
-    logWatch({ k: 'series', id: series.id, n: delta, m: delta * episodeMinutes(series) });
+    logWatch({ k: 'series', id: series.id, s: season.id, n: delta, m: delta * episodeMinutes(series) });
     return true;
 }
 
@@ -440,12 +441,17 @@ function schedulePeerPush() {
 }
 
 // İki listeyi ID bazında birleştir: daha yeni updatedAt kazanır, silinenler (tombstone) elenir
-function mergeById(localList, remoteList, localDeleted, remoteDeleted) {
+function mergeById(localList, remoteList, localDeleted, remoteDeleted, normalize) {
     const map = new Map();
     const put = item => {
         if (!item || item.id == null) return;
         const key = String(item.id);
         const existing = map.get(key);
+        // normalize verilmişse iki sürüm alan alan birleşir, yoksa yeni olan bütünüyle kazanır
+        if (existing && normalize) {
+            map.set(key, normalize(mergeRecords(existing, item)));
+            return;
+        }
         if (!existing || getTimestamp(item.updatedAt) > getTimestamp(existing.updatedAt)) {
             map.set(key, item);
         }
@@ -473,7 +479,7 @@ function applyRemoteData(data) {
 // =====================================================================
 // İnternetten gelen bilgilerin önbelleği (silinse de yeniden getirilebilir)
 // =====================================================================
-const API_CACHE_PATTERN = /^(recsCache|recsDeep|themeCache|themeTitles2?|episodes|extras|collection|person):/;
+const API_CACHE_PATTERN = /^(recsCache|recsDeep|themeCache|themeTitles2?|episodes|extras|collection|person|explore):|^(tasteFacts|keywordIds)$/;
 
 function readApiCache(key) {
     const value = safeParse(key, null);
@@ -498,9 +504,24 @@ function purgeApiCaches() {
     return keys.length;
 }
 
-// Patch localStorage.setItem to auto-push
-const __origSetItem = localStorage.setItem.bind(localStorage);
-localStorage.setItem = function(key, value) {
+// Her kayıttan sonra senkronu tetikle. Yama prototipe yapılır: Firefox, "localStorage.setItem = ..."
+// atamasını bir kayıt sayar ve yok sayar (o yazımın bıraktığı "setItem" kaydı da temizlenir).
+const __nativeSetItem = Storage.prototype.setItem;
+const __origSetItem = __nativeSetItem.bind(localStorage);
+localStorage.removeItem('setItem');
+Storage.prototype.setItem = function(key, value) {
+    if (this !== localStorage) {
+        __nativeSetItem.call(this, key, value);
+        return;
+    }
+    // Dizi ve filmlerde hangi alanın ne zaman değiştiği işaretlenir (cihazlar arası birleştirme için)
+    if (key === 'seriesData') {
+        stampChanges(seriesData, normalizeSeriesList(safeParse(key, [])));
+        value = JSON.stringify(seriesData);
+    } else if (key === 'moviesData') {
+        stampChanges(moviesData, normalizeMoviesList(safeParse(key, [])));
+        value = JSON.stringify(moviesData);
+    }
     try {
         try {
             __origSetItem(key, value);
@@ -565,16 +586,17 @@ function handleImageError(img) {
     }
 }
 
+// Yüklenemeyen görseller tek yerden ele alınır (satır içi onerror güvenlik kuralına takılır).
+// "error" olayı yukarı çıkmaz, bu yüzden yakalama aşamasında dinlenir.
 function setupImageErrorHandling() {
-    // Setup error handling for all images
-    document.querySelectorAll('img').forEach(img => {
-        if (!img.hasAttribute('data-error-handled')) {
-            img.setAttribute('data-error-handled', 'true');
-            img.addEventListener('error', function() {
-                handleImageError(this);
-            });
-        }
-    });
+    if (setupImageErrorHandling.__done) return;
+    setupImageErrorHandling.__done = true;
+    document.addEventListener('error', e => {
+        const img = e.target;
+        if (!(img instanceof HTMLImageElement)) return;
+        if (img.hasAttribute('data-drop-on-error')) img.remove();
+        else handleImageError(img);
+    }, true);
 }
 
 // Check for saved theme
@@ -799,6 +821,8 @@ function refreshAll() {
     updateMoviesTagCloud();
     if (upcomingContent && !upcomingContent.classList.contains('hidden')) renderUpcomingReleases();
     if (trailersContent && !trailersContent.classList.contains('hidden')) renderTrailersTab();
+    const journalContent = document.getElementById('journalContent');
+    if (journalContent && !journalContent.classList.contains('hidden')) renderJournal();
     const statsContent = document.getElementById('statsContent');
     if (statsContent && !statsContent.classList.contains('hidden')) renderStats();
     // Öneriler açıksa, listeye eklenenleri öneri listesinden düş
@@ -1772,7 +1796,7 @@ function renderUpcomingReleases() {
         return `
             <div class="upcoming-card">
                 <div class="upcoming-thumb">
-                    ${imageUrl ? `<img src="${esc(imageUrl)}" alt="${esc(item.name)}" loading="lazy" onerror="handleImageError(this)">` : `<div class="w-full h-full flex items-center justify-center text-[11px] text-white/50">Poster yok</div>`}
+                    ${imageUrl ? `<img src="${esc(imageUrl)}" alt="${esc(item.name)}" loading="lazy">` : `<div class="w-full h-full flex items-center justify-center text-[11px] text-white/50">Poster yok</div>`}
                     ${badgeInfo ? `<span class="badge-overlay"><span class="release-badge ${badgeInfo.class}" title="${esc(badgeInfo.fullText)}"><i class="fas fa-calendar-alt"></i> ${esc(badgeInfo.text)}</span></span>` : ''}
                 </div>
                 <div class="min-w-0">

@@ -11,12 +11,14 @@ function mergeIncomingData(data) {
     const before = canonicalData(getSyncState());
     const remoteDeleted = normalizeDeleted(data.deleted);
 
-    const series = mergeById(seriesData, normalizeSeriesList(data.series), deletedItems.series, remoteDeleted.series);
-    const movies = mergeById(moviesData, normalizeMoviesList(data.movies), deletedItems.movies, remoteDeleted.movies);
+    const series = mergeById(seriesData, normalizeSeriesList(data.series), deletedItems.series, remoteDeleted.series, normalizeSeriesItem);
+    const movies = mergeById(moviesData, normalizeMoviesList(data.movies), deletedItems.movies, remoteDeleted.movies, normalizeMovie);
     const categories = mergeById(categoriesData, normalizeCategoriesList(data.categories) || [], deletedItems.categories, remoteDeleted.categories);
     const tags = mergeById(tagsData, normalizeTagsData(data.tags), deletedItems.tags, remoteDeleted.tags);
     // Sonra izle kuyruğu sıralı bir liste: en son değiştirilen cihazınki geçerli
     const queueTaken = typeof applyRemoteQueue === 'function' ? applyRemoteQueue(data.queue) : false;
+
+    const personal = mergePersonalState(data, remoteDeleted);
 
     seriesData = series.items;
     moviesData = movies.items;
@@ -26,7 +28,8 @@ function mergeIncomingData(data) {
         series: series.deleted,
         movies: movies.deleted,
         categories: categories.deleted,
-        tags: tags.deleted
+        tags: tags.deleted,
+        ...personal.deleted
     };
 
     const changed = canonicalData(getSyncState()) !== before;
@@ -45,7 +48,7 @@ function mergeIncomingData(data) {
 
 function getSyncState() {
     return { series: seriesData, movies: moviesData, categories: categoriesData, tags: tagsData, deleted: deletedItems,
-        queue: typeof getQueueState === 'function' ? getQueueState() : null };
+        queue: typeof getQueueState === 'function' ? getQueueState() : null, ...getPersonalState() };
 }
 
 // Sıradan bağımsız karşılaştırma için kararlı metin
@@ -53,13 +56,17 @@ function canonicalData(state) {
     const byId = list => [...(list || [])].sort((a, b) => String(a.id).localeCompare(String(b.id)));
     const sortKeys = obj => Object.keys(obj || {}).sort().reduce((acc, k) => { acc[k] = obj[k]; return acc; }, {});
     const deleted = state.deleted || {};
-    return JSON.stringify({
+    return stableJson({
         series: byId(state.series),
         movies: byId(state.movies),
         categories: byId(state.categories),
         tags: byId(state.tags),
         queue: ((state.queue && state.queue.items) || []).map(r => r.kind + ':' + r.id),
-        deleted: ['series', 'movies', 'categories', 'tags'].reduce((acc, k) => { acc[k] = sortKeys(deleted[k]); return acc; }, {})
+        watchLog: (state.watchLog || []).map(watchLogKey),
+        journal: byId(state.journal),
+        sets: byId(state.sets),
+        dismissed: [...(state.dismissed || [])].sort(),
+        deleted: ['series', 'movies', 'categories', 'tags', 'journal', 'sets'].reduce((acc, k) => { acc[k] = sortKeys(deleted[k]); return acc; }, {})
     });
 }
 
@@ -289,7 +296,8 @@ async function cloudSync({ silent = false } = {}) {
             categories: normalizeCategoriesList(remote.categories) || [],
             tags: normalizeTagsData(remote.tags),
             deleted: normalizeDeleted(remote.deleted),
-            queue: remote.queue
+            queue: remote.queue,
+            ...normalizePersonalState(remote)
         }) : null;
         if (remoteCanonical !== canonicalData(getSyncState())) {
             const id = getApiKey('gistId') || await findOrCreateGist();

@@ -3954,3 +3954,130 @@ body[data-accent="kiraz"].dark-theme {
 .story-btn { padding: 14px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.4); background: transparent; color: #fff; font-weight: 700; cursor: pointer; }
 .story-btn.is-main { background: #fff; color: #312e81; border-color: #fff; }
 @media (prefers-reduced-motion: reduce) { .story-slide > * { animation: none; } .story { transition: none; } }
+
+/* ---------- Ortak form parçaları ---------- */
+/* Tailwind'in köşeleri sıfırlamasını geri al: yazı alanları seçim kutularıyla aynı görünsün */
+input.form-control, textarea.form-control { border-radius: 10px; }
+.form-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+.form-hint { display: block; margin: 4px 0 14px; font-size: 0.78rem; color: var(--text-muted); }
+.form-pair + .form-hint { margin-top: -6px; }
+.form-error { min-height: 1.3em; margin: 6px 0; font-size: 0.85rem; color: var(--danger); }
+.form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+
+/* ---------- Sinema günlüğü: gün koçanı + bilet ---------- */
+.journal-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 18px; }
+.journal-tools label { margin-left: auto; }
+.journal-empty { padding: 18px; border: 1px dashed var(--border); border-radius: 12px; color: var(--text-muted); font-size: 0.9rem; }
+.journal-today { display: flex; gap: 14px; padding: 14px 16px; margin-bottom: 18px; border-radius: 12px; background: var(--surface-3); font-size: 0.9rem; }
+.journal-today > i { margin-top: 3px; color: var(--primary); }
+.journal-month { margin: 22px 0 10px; font-size: 1.05rem; font-weight: 700; }
+.journal-month:first-child { margin-top: 0; }
+.journal-day { display: flex; margin-bottom: 10px; }
+.journal-stub {
+    flex: 0 0 66px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    border-radius: 12px 0 0 12px; background: var(--primary-dark); color: #fff;
+}
+.journal-stub b { font-size: 1.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.journal-stub span { font-size: 0.75rem; }
+/* Koçan ile bilet arasındaki delikli yırtma çizgisi */
+.journal-ticket {
+    flex: 1; min-width: 0; padding: 4px 14px 4px 18px; background: var(--surface-2); border-radius: 0 12px 12px 0;
+    background-image: radial-gradient(circle at 0 50%, var(--surface) 3.5px, transparent 4px); background-size: 8px 14px; background-repeat: repeat-y;
+}
+.journal-entry { display: flex; align-items: flex-start; gap: 14px; padding: 10px 0; }
+.journal-entry + .journal-entry, .journal-entry + .journal-episodes { border-top: 1px solid var(--border); }
+.journal-poster { flex: 0 0 46px; height: 68px; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: var(--track); color: var(--text-muted); cursor: pointer; }
+.journal-poster:disabled { cursor: default; }
+.journal-poster img { width: 100%; height: 100%; object-fit: cover; }
+.journal-main { flex: 1; min-width: 0; }
+.journal-main h4 { font-weight: 600; overflow-wrap: anywhere; }
+.journal-main h4 small { font-weight: 400; color: var(--text-muted); }
+.journal-facts { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 0.8rem; color: var(--text-muted); }
+.journal-rating { font-weight: 700; color: var(--text); }
+.journal-rating i { color: #f59e0b; }
+.journal-again { color: var(--primary); font-weight: 600; }
+.journal-note { margin-top: 5px; font-size: 0.92rem; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.journal-spoiler { margin-top: 6px; padding: 6px 12px; border: 1px dashed var(--border); border-radius: 8px; background: none; color: var(--text-muted); font-size: 0.8rem; cursor: pointer; }
+.journal-edit { flex: 0 0 40px; height: 40px; border: 0; border-radius: 10px; background: none; color: var(--text-muted); cursor: pointer; }
+.journal-edit:hover { background: var(--surface-3); color: var(--primary); }
+.journal-episodes { padding: 9px 0; font-size: 0.85rem; color: var(--text-muted); }
+.journal-episodes button { padding: 0; border: 0; background: none; color: var(--text); font-weight: 600; cursor: pointer; }
+.journal-episodes button:hover { text-decoration: underline; }
+.journal-more { display: block; margin: 16px auto 0; }
+.journal-check { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; cursor: pointer; }
+.journal-history { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.journal-history-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.journal-history h4 { font-weight: 600; }
+.journal-history li { display: flex; align-items: flex-start; gap: 14px; padding: 8px 0; }
+.journal-history li + li { border-top: 1px solid var(--border); }
+.journal-history time { flex: 0 0 82px; font-size: 0.82rem; line-height: 1.6; font-variant-numeric: tabular-nums; }
+
+/* ---------- Zevk haritası ---------- */
+.taste h4 { margin: 16px 0 8px; font-weight: 600; }
+.taste-help { font-size: 0.8rem; line-height: 1.5; color: var(--text-muted); margin-bottom: 8px; }
+.taste-sentence { margin: 10px 0 4px; font-size: 1.1rem; line-height: 1.6; max-width: 62ch; }
+.taste-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; align-items: center; }
+.taste-grid--three { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+.taste-radar { width: 100%; max-width: 440px; margin: 0 auto; display: block; }
+.taste-radar .ring { fill: none; stroke: var(--border); }
+.taste-radar .area { fill: var(--primary); fill-opacity: 0.28; stroke: var(--primary); stroke-width: 2; stroke-linejoin: round; }
+.taste-radar circle { fill: var(--primary); }
+.taste-radar text { fill: var(--text); font-size: 13px; }
+.taste-list li { display: grid; grid-template-columns: 96px minmax(40px, 1fr) auto; align-items: center; gap: 10px; padding: 5px 0; font-size: 0.87rem; }
+.taste-grid--three .taste-list li { grid-template-columns: 1fr auto; gap: 3px 10px; }
+.taste-grid--three .taste-bar { grid-column: 1 / -1; grid-row: 2; }
+.taste-bar { height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
+.taste-bar i { display: block; height: 100%; border-radius: 4px; background: var(--primary); }
+.taste-info { font-size: 0.78rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.taste-themes { display: flex; flex-wrap: wrap; gap: 8px; }
+.taste-themes b { margin-left: 4px; opacity: 0.65; }
+.taste-people li { padding: 5px 0; font-size: 0.87rem; }
+.taste-people button { display: block; padding: 0; border: 0; background: none; color: var(--text); font-weight: 600; cursor: pointer; }
+.taste-people button:hover { text-decoration: underline; }
+.taste-people span { font-size: 0.78rem; color: var(--text-muted); }
+.taste-weak { margin: 16px 0 10px; font-size: 0.88rem; }
+
+/* ---------- Özel kategoriler ---------- */
+.explore-search { margin-bottom: 14px; }
+.explore-groups { margin-bottom: 16px; }
+.explore-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.explore-list > .journal-empty, .explore-more-row { grid-column: 1 / -1; }
+.explore-more-row, .explore-keywords { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.85rem; }
+.explore-tile {
+    position: relative; display: flex; align-items: center; gap: 12px; min-height: 92px; padding: 14px; overflow: hidden; text-align: left; cursor: pointer;
+    border: 0; border-radius: 14px; color: #fff; background: linear-gradient(120deg, hsl(var(--h) 48% 32%), hsl(calc(var(--h) + 25) 45% 21%)); transition: transform 0.18s ease;
+}
+.explore-tile:hover { transform: translateY(-2px); }
+.explore-tile:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.explore-icon { flex: 0 0 34px; font-size: 1.35rem; text-align: center; color: hsl(var(--h) 85% 82%); }
+.explore-text { position: relative; z-index: 1; flex: 1; min-width: 0; }
+.explore-text b { display: block; font-size: 1rem; line-height: 1.3; }
+.explore-text small { display: block; margin-top: 3px; font-size: 0.79rem; line-height: 1.35; color: rgba(255, 255, 255, 0.84); }
+.explore-fan { flex: 0 0 76px; align-self: stretch; position: relative; margin: -14px 0; }
+.explore-fan img { position: absolute; top: 16px; width: 50px; height: 74px; object-fit: cover; border-radius: 6px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4); }
+.explore-fan img:nth-child(1) { left: 0; transform: rotate(-7deg); }
+.explore-fan img:nth-child(2) { left: 16px; top: 20px; transform: rotate(3deg); }
+.explore-fan img:nth-child(3) { left: 32px; top: 26px; transform: rotate(12deg); }
+.explore-now { position: absolute; z-index: 2; right: 0; top: 0; padding: 3px 10px; border-radius: 0 0 0 10px; background: #fde047; color: #422006; font-size: 0.72rem; font-weight: 700; }
+.explore-new { --h: 250; background: none; border: 2px dashed var(--border); color: var(--text); }
+.explore-new .explore-icon { color: var(--primary); }
+.explore-new small { color: var(--text-muted); }
+.explore-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+.explore-hide { display: inline-flex; align-items: center; gap: 7px; font-size: 0.85rem; cursor: pointer; }
+.explore-loved { font-size: 0.78rem; color: var(--text-muted); }
+.explore-loved i { color: #ec4899; }
+.search-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.82rem; color: var(--text-muted); }
+.search-hint.hidden, .journal-today.hidden { display: none; }
+
+@media (max-width: 760px) {
+    .taste-grid, .taste-grid--three { grid-template-columns: minmax(0, 1fr); }
+    .explore-list { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .explore-tile { min-height: 78px; padding: 12px 14px; }
+    .explore-groups { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -4px; padding: 4px; }
+    .explore-groups .theme-chip { flex-shrink: 0; }
+    .journal-stub { flex-basis: 52px; }
+    .journal-ticket { padding: 2px 8px 2px 14px; }
+    .journal-entry { gap: 10px; }
+    .journal-tools label { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .explore-tile { transition: none; } }

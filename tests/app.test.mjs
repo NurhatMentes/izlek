@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { JSDOM } from 'jsdom';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
@@ -1631,5 +1632,271 @@ test('depolama dolunca önbellek silinir, kullanıcının verisi kaydedilir', ()
     assert.equal(w.purgeApiCaches(), 2);
     for (let i = 0; i < 6; i++) w.writeApiCache('person:' + i, { i }, 'person:', 3);
     assert.equal(Object.keys(w.localStorage).filter(k => k.startsWith('person:')).length, 3);
+    w.close();
+});
+
+// --- Alan bazında birleştirme ve kişisel veriler ---
+const twoDevices = (storage) => {
+    const a = loadApp(storage);
+    const b = loadApp({ ...storage });
+    const state = w => plain(w.eval('getSyncState()'));
+    const exchange = () => { a.mergeIncomingData(state(b)); b.mergeIncomingData(state(a)); };
+    const same = () => a.eval('canonicalData(getSyncState())') === b.eval('canonicalData(getSyncState())');
+    return { a, b, exchange, same };
+};
+
+test('birleştirme: iki cihaz aynı dizinin farklı alanlarını değiştirirse ikisi de korunur', () => {
+    const { a, b, exchange, same } = twoDevices({ seriesData: [{ id: 1, name: 'Ortak', updatedAt: '2024-01-01T00:00:00Z', seasons: [
+        { id: 11, season: 1, totalEpisodes: 8, watchedEpisodes: 8 }, { id: 12, season: 2, totalEpisodes: 8, watchedEpisodes: 0 }] }] });
+    a.setSeasonWatched(1, 12, 3);
+    b.eval("seriesData[0].myRating = 9; seriesData[0].updatedAt = new Date(Date.now() + 5000).toISOString(); localStorage.setItem('seriesData', JSON.stringify(seriesData));");
+    exchange();
+    for (const w of [a, b]) {
+        assert.equal(w.eval('seriesData[0].myRating'), 9);
+        assert.equal(w.eval('seriesData[0].seasons[1].watchedEpisodes'), 3);
+    }
+    assert.ok(same(), 'iki cihaz aynı sonuca varır');
+    assert.equal(a.mergeIncomingData(plain(b.eval('getSyncState()'))), false, 'ikinci tur değişiklik üretmez');
+    a.close(); b.close();
+});
+
+test('birleştirme: silinen sezon ve temizlenen alan geri gelmez, eski sürümün kaydı bütün sayılır', () => {
+    const { a, b, exchange, same } = twoDevices({ seriesData: [{ id: 1, name: 'Dizi', notes: 'eski not', updatedAt: '2024-01-01T00:00:00Z', seasons: [
+        { id: 11, season: 1, totalEpisodes: 8, watchedEpisodes: 1 }, { id: 12, season: 2, totalEpisodes: 8, watchedEpisodes: 0 }] }] });
+    a.eval("seriesData[0].seasons.pop(); seriesData[0].notes = ''; localStorage.setItem('seriesData', JSON.stringify(seriesData));");
+    b.eval("seriesData[0].myRating = 7; localStorage.setItem('seriesData', JSON.stringify(seriesData));");
+    exchange();
+    assert.equal(b.eval('seriesData[0].seasons.length'), 1);
+    assert.equal(b.eval('seriesData[0].notes'), '');
+    assert.equal(a.eval('seriesData[0].myRating'), 7);
+    assert.ok(same());
+    // "ft" taşımayan eski sürüm kaydı, daha yeni tarihliyse geçerlidir
+    a.mergeIncomingData({ series: [{ id: 1, name: 'Eski Sürümde Adlandırıldı', updatedAt: '2031-01-01T00:00:00Z', seasons: [] }] });
+    assert.equal(a.eval('seriesData[0].name'), 'Eski Sürümde Adlandırıldı');
+    a.close(); b.close();
+});
+
+test('izleme günlüğü: eşitlenir, tekrar sayılmaz, 3000 satırda kırpılmaz', () => {
+    const old = Array.from({ length: 3500 }, (_, i) => ({ t: new Date(1.6e12 + i * 6e6).toISOString(), k: 'movie', id: 1, n: 1, m: 100 }));
+    const { a, b, exchange, same } = twoDevices({ watchLog: old, moviesData: [{ id: 1, name: 'A' }, { id: 2, name: 'B' }] });
+    a.setMovieWatched(1, true);
+    b.setMovieWatched(2, true);
+    exchange();
+    assert.equal(a.getWatchLog().length, 3502);
+    assert.equal(b.getWatchLog().length, 3502);
+    a.dismissRec('movie:5');
+    exchange();
+    assert.ok(b.getDismissedRecs().has('movie:5'));
+    assert.ok(same());
+    a.close(); b.close();
+});
+
+test('yinelenen kontrolü: TMDB numarası ve yıl farklıysa aynı adlı filmler ayrı kalır', () => {
+    const w = loadApp();
+    const names = list => plain(w.duplicateGroups(list)).map(g => g.map(x => x.id));
+    assert.deepEqual(names([{ id: 1, name: 'Dune', tmdbId: 841 }, { id: 2, name: 'Dune', tmdbId: 438631 }]), []);
+    assert.deepEqual(names([{ id: 1, name: 'Dune', releaseDate: '1984-12-14' }, { id: 2, name: 'Dune', releaseDate: '2021-09-15' }]), []);
+    assert.deepEqual(names([{ id: 1, name: 'Çöl Gezegeni', tmdbId: 5 }, { id: 2, name: 'Dune', tmdbId: 5 }]), [[1, 2]]);
+    assert.deepEqual(names([{ id: 1, name: 'Aynı' }, { id: 2, name: 'aynı' }]), [[1, 2]]);
+    w.close();
+});
+
+test('öneriler: düşük puan verilen yapım tohum olmaz, puansız olan "izlediğin için" der', async () => {
+    const w = loadApp({ moviesData: [
+        { id: 1, name: 'Kötü', watched: true, myRating: 2, imdbRating: 9, tmdbId: 10, tmdbType: 'movie' },
+        { id: 2, name: 'Puansız', watched: true, tmdbId: 20, tmdbType: 'movie' }] });
+    assert.deepEqual(plain(w.pickSeedItems()).map(s => s.item.name), ['Puansız']);
+    mockTmdb(w, { '/movie/20/recommendations': { results: [{ id: 9, title: 'Öneri' }] }, '/movie/20/similar': { results: [] } });
+    const [first] = plain(await w.buildDiscoverRecommendations());
+    assert.equal(first.reason, 'Puansız izlediğin için');
+    w.close();
+});
+
+test('güvenlik kuralı: satır içi betiğin özeti doğru, sayfada satır içi olay yok', () => {
+    const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    const inline = page.match(/<script>([\s\S]*?)<\/script>/)[1];
+    assert.ok(page.includes(`'sha256-${createHash('sha256').update(inline).digest('base64')}'`), 'betik değiştiyse CSP içindeki sha256 da güncellenmeli');
+    assert.ok(!/\son(error|click|load)=/.test(page + appSources.join('')));
+});
+
+// --- Sinema günlüğü ---
+test('günlük: film izlenince ve sezon bitince kayıt açılır, geri alınca boş kayıt silinir', () => {
+    const w = loadApp({ moviesData: [{ id: 1, name: 'Film' }], seriesData: [{ id: 2, name: 'Dizi', seasons: [{ id: 21, season: 1, totalEpisodes: 3, watchedEpisodes: 0 }] }] });
+    w.setMovieWatched(1, true);
+    w.setSeasonWatched(2, 21, 2);
+    assert.equal(w.getJournal().length, 1, 'yarım sezon kayıt açmaz');
+    w.setSeasonWatched(2, 21, 3);
+    assert.deepEqual(plain(w.getJournal()).map(e => [e.name, e.season]), [['Film', null], ['Dizi', 1]]);
+    w.setSeasonWatched(2, 21, 2);
+    w.setMovieWatched(1, false);
+    assert.equal(w.getJournal().length, 0);
+    w.close();
+});
+
+test('günlük: form puanı filme yansır, tekrar izleyiş eski kaydı korur, spoiler gizli başlar', () => {
+    const w = loadApp({ moviesData: [{ id: 1, name: 'Film', watched: true, lastWatchedAt: '2024-05-01T18:00:00Z' }] });
+    const doc = w.document;
+    const set = (id, v) => { doc.getElementById(id).value = v; };
+    w.showTab(doc.getElementById('journalTab'));
+    assert.equal(doc.querySelectorAll('.journal-entry').length, 1, 'eski izleyiş son izleme tarihinden görünür');
+    doc.querySelector('[data-journal-edit="v1"]').click();
+    set('journalRating', '7'); set('journalNote', 'İlk izleyiş'); set('journalWho', 'Ayşe');
+    doc.getElementById('journalForm').dispatchEvent(new w.Event('submit', { cancelable: true }));
+    w.openJournalForm({ kind: 'movie', ref: 1 });
+    set('journalRating', '9.5'); set('journalNote', 'Katil <b>uşak</b>');
+    doc.getElementById('journalSpoiler').checked = true;
+    doc.getElementById('journalForm').dispatchEvent(new w.Event('submit', { cancelable: true }));
+    const entries = doc.querySelectorAll('.journal-entry');
+    assert.equal(entries.length, 2);
+    assert.ok(entries[0].textContent.includes('2. izleyiş') && !entries[0].textContent.includes('uşak'));
+    assert.ok(entries[1].textContent.includes('İlk izleyiş') && entries[1].textContent.includes('Ayşe'));
+    assert.equal(w.eval('moviesData[0].myRating'), 9.5);
+    assert.equal(w.eval('moviesData[0].rewatchCount'), 1);
+    doc.querySelector('[data-journal-reveal]').click();
+    assert.ok(doc.querySelector('.journal-entry').textContent.includes('<b>uşak</b>'), 'not HTML olarak çalışmaz');
+    // Silinen kayıt türetilmiş satır olarak geri gelmez, diğer kayda dokunulmaz
+    w.openJournalForm({ id: w.getJournal()[0].id });
+    doc.getElementById('journalDelete').click();
+    assert.equal(doc.querySelectorAll('.journal-entry').length, 1);
+    w.openCardDetail('movie', 1);
+    assert.equal(doc.querySelectorAll('#cardDetailBody .journal-history li').length, 1);
+    w.close();
+});
+
+test('günlük: iki cihazda aynı kaydın notu ve puanı ayrı ayrı değişirse ikisi de kalır, silinen geri gelmez', () => {
+    const { a, b, exchange, same } = twoDevices({ watchJournal: [{ id: 5, k: 'movie', ref: 1, name: 'F', at: '2024-01-01T10:00:00Z', updatedAt: '2024-01-01T10:00:00Z' }] });
+    a.eval("saveJournal(getJournal().map(e => ({ ...e, note: 'güzel' })))");
+    b.eval('saveJournal(getJournal().map(e => ({ ...e, rating: 8 })))');
+    exchange();
+    assert.deepEqual([a, b].map(w => { const e = w.getJournal()[0]; return [e.note, e.rating]; }), [['güzel', 8], ['güzel', 8]]);
+    a.removeJournalEntry(5);
+    exchange();
+    assert.equal(b.getJournal().length, 0);
+    assert.ok(same());
+    a.close(); b.close();
+});
+
+// --- Zevk haritası ---
+test('zevk haritası: yalnızca izlenenler, puana göre; düşük puanlı tür öne çıkmaz', () => {
+    const fact = (g, k = []) => ({ at: Date.now(), g, k, c: ['US'], y: 1999, d: [[1, 'Yönetmen']], a: [] });
+    const facts = {};
+    const moviesData = [];
+    const add = (id, watched, myRating, f) => { moviesData.push({ id, name: 'F' + id, watched, myRating, tmdbId: id, tmdbType: 'movie' }); facts['movie:' + id] = f; };
+    for (let i = 1; i <= 4; i++) add(i, true, 9, fact([878], [[7, 'time travel']]));
+    for (let i = 5; i <= 8; i++) add(i, true, 4, fact([35], [[8, 'sitcom']]));
+    for (let i = 9; i <= 15; i++) add(i, false, null, fact([27]));
+    const w = loadApp({ moviesData, tasteFacts: facts });
+    const p = plain(w.buildTasteProfile());
+    assert.equal(p.known, 8, 'izlenmeyenler sayılmaz');
+    assert.equal(p.genres[0].name, 'Bilim kurgu');
+    assert.ok(!p.genres.some(g => g.name === 'Korku'));
+    assert.deepEqual(p.themes.map(t => t.name), ['Zaman yolculuğu']);
+    assert.ok(p.weak.some(x => x.name === 'Komedi'));
+    assert.ok(w.genreAffinity(w.buildTasteProfile(), { genres: [878] }) > w.genreAffinity(w.buildTasteProfile(), { genres: [35] }));
+    w.showTab(w.document.getElementById('statsTab'));
+    assert.ok(w.document.querySelector('.taste-sentence').textContent.includes('bilim kurgu'));
+    w.close();
+});
+
+test('zevk haritası: bilgiler TMDB\'den toplanır, bulunamayan sürekli yeniden aranmaz', async () => {
+    const moviesData = Array.from({ length: 5 }, (_, i) => ({ id: i + 1, name: 'F' + (i + 1), watched: true, tmdbId: i + 1, tmdbType: 'movie' }));
+    moviesData.push({ id: 99, name: 'Bilinmeyen', watched: true });
+    const w = loadApp({ moviesData });
+    const routes = { '/search/movie': { results: [] }, '/search/multi': { results: [] } };
+    for (let i = 1; i <= 5; i++) routes['/movie/' + i] = { id: i, genres: [{ id: 18 }], keywords: { keywords: [{ id: 3, name: 'heist' }] }, credits: { crew: [{ id: 4, name: 'Y', job: 'Director' }], cast: [] }, origin_country: ['KR'], release_date: '2003-01-01' };
+    mockTmdb(w, routes);
+    await w.loadTasteFacts();
+    const p = plain(w.buildTasteProfile());
+    assert.equal(p.known, 5);
+    assert.deepEqual([p.genres[0].name, p.themes[0].name, p.countries[0].name, p.decades[0].name, p.makers[0].name], ['Dram', 'Soygun', 'Güney Kore', "2000'ler", 'Y']);
+    assert.equal(w.missingTasteItems().length, 0);
+    w.close();
+});
+
+// --- Özel kategoriler ---
+test('özel kategoriler: yazılan cümle doğru kategoriyi bulur, tanımlar tutarlı', () => {
+    const w = loadApp();
+    const first = q => (w.findExploreSets(q)[0] || {}).id;
+    assert.equal(first('Kore Tarihi dönem filmleri'), 'korea');
+    assert.equal(first('yılbaşı özel'), 'newyear');
+    assert.equal(first('zaman yolculuğu filmleri'), 'time');
+    assert.equal(first('beyin yakan'), 'mind');
+    assert.equal(first('film'), undefined);
+    const sets = plain(w.eval('EXPLORE_SETS'));
+    assert.equal(new Set(sets.map(s => s.id)).size, sets.length);
+    const groups = plain(w.eval('EXPLORE_GROUPS')).map(g => g.id);
+    sets.forEach(s => assert.ok(groups.includes(s.group) && s.name && s.desc && s.icon && (s.kw || s.c || s.g || s.movie || s.votes), s.id));
+    assert.ok(w.isInSeason({ season: ['12-01', '01-07'] }, '12-24') && w.isInSeason({ season: ['12-01', '01-07'] }, '01-03') && !w.isInSeason({ season: ['12-01', '01-07'] }, '02-01'));
+    w.close();
+});
+
+test('özel kategoriler: anahtar kelime ve ülke birlikte sorulur, listedekiler gizlenir, sayfa sayfa gelir', async () => {
+    const w = loadApp({ seriesData: [{ id: 1, name: 'Bende Var', tmdbId: 500, seasons: [] }] });
+    w.localStorage.setItem('tmdbKey', 'test');
+    const asked = [];
+    w.fetch = async url => {
+        const u = new URL(url);
+        const path = u.pathname.replace('/3', '');
+        const q = Object.fromEntries(u.searchParams);
+        if (path === '/search/keyword') return { ok: true, status: 200, json: async () => ({ results: q.query === 'joseon dynasty' ? [{ id: 1, name: 'joseon dynasty bath' }, { id: 232421, name: 'joseon dynasty' }] : [] }) };
+        asked.push({ path, ...q });
+        const base = Number(q.page) * 100;
+        const results = path === '/discover/tv' ? [{ id: 500, name: 'Bende Var' }, ...Array.from({ length: 15 }, (_, i) => ({ id: base + i, name: `Dizi ${base + i}`, genre_ids: [18], vote_average: 8, vote_count: 50 }))] : [];
+        return { ok: true, status: 200, json: async () => ({ results, total_pages: 2 }) };
+    };
+    const doc = w.document;
+    w.showTab(doc.getElementById('discoverTab'));
+    const input = doc.getElementById('exploreSearch');
+    input.value = 'kore tarihi dönem filmleri';
+    input.dispatchEvent(new w.Event('input'));
+    doc.querySelector('[data-explore="korea"]').click();
+    await settle(60);
+    const tv = asked.find(x => x.path === '/discover/tv');
+    assert.equal(tv.with_keywords, '232421', 'yalnızca adı birebir tutan anahtar kelime');
+    assert.equal(tv.with_origin_country, 'KR');
+    assert.ok(asked.some(x => x.path === '/discover/movie' && x.with_genres === '36' && !x.with_keywords), 'tarih türündeki Kore filmleri de sorulur');
+    const cards = () => doc.querySelectorAll('#exploreResults .rec-card').length;
+    assert.equal(cards(), 15);
+    assert.ok(doc.getElementById('exploreStatus').textContent.includes('1 tanesi gizli'));
+    doc.querySelector('[data-explore-more]').click();
+    await settle(60);
+    assert.equal(cards(), 30);
+    assert.ok(!doc.querySelector('[data-explore-more]'), 'son sayfada düğme kalkar');
+    w.close();
+});
+
+test('özel kategoriler: kendi kategorin kurulur, eşitlenir, silinir', async () => {
+    const { a, b, exchange } = twoDevices({});
+    const calls = mockTmdb(a, { '/search/keyword': { results: [{ id: 77, name: 'haunted house' }] }, '/discover/movie': { results: [{ id: 1, title: 'Evdeki' }] } });
+    const doc = a.document;
+    a.openExploreForm();
+    doc.getElementById('exploreFormName').value = 'Japon korkusu';
+    doc.getElementById('exploreFormCountry').value = 'JP';
+    doc.getElementById('exploreFormGenre').value = '27';
+    doc.getElementById('exploreFormKeywords').value = 'Perili ev';
+    doc.getElementById('exploreForm').dispatchEvent(new a.Event('submit', { cancelable: true }));
+    await settle(60);
+    assert.deepEqual(plain(a.getDiscoverSets()[0].keywords), ['haunted house']);
+    assert.ok(doc.getElementById('exploreResults').textContent.includes('Evdeki'));
+    assert.ok(!calls.includes('/discover/tv'), 'TMDB dizilerinde korku türü yok');
+    exchange();
+    assert.equal(b.getDiscoverSets()[0].name, 'Japon korkusu');
+    a.openExploreForm(a.getDiscoverSets()[0].id);
+    doc.getElementById('exploreFormDelete').click();
+    exchange();
+    assert.equal(b.getDiscoverSets().length, 0);
+    a.close(); b.close();
+});
+
+test('arama kutusu: yazılan bir özel kategoriye uyuyorsa altında önerilir', () => {
+    const w = loadApp();
+    const input = w.document.getElementById('searchMovies');
+    input.value = 'yılbaşı';
+    input.dispatchEvent(new w.Event('input'));
+    const hint = w.document.getElementById('searchMoviesHint');
+    assert.ok(!hint.classList.contains('hidden') && hint.querySelector('[data-explore="newyear"]'));
+    input.value = '';
+    input.dispatchEvent(new w.Event('input'));
+    assert.ok(hint.classList.contains('hidden'));
     w.close();
 });

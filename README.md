@@ -281,6 +281,10 @@ Testler `js/` dosyalarını index.html'deki sırayla jsdom içinde çalıştır�
 
 ## Sürüm notları
 
+### v2.7.1
+- Posteri açılmayan dizi ve filmler düzenlenip kaydedilemiyordu, düzeltildi
+- Açılmayan posterlerin kartı artık rozetleriyle ve normal boyutunda kalır
+
 ### v2.7.0
 - Sinema günlüğü, zevk haritası, özel kategoriler ve kendi kategorini kurma
 - Günlük, reddedilen öneriler ve kendi kategorilerin cihazlar arasında eşitlenir; izleme günlüğündeki 3000 satır sınırı kalktı

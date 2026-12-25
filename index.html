@@ -28,9 +28,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Sürüm etiketi: her yayında değiştirin (sw.js içindeki CACHE ile aynı tutun) -->
-    <link rel="stylesheet" href="css/styles.css?v=20261224-1">
+    <link rel="stylesheet" href="css/styles.css?v=20261225-1">
     <!-- Tailwind, `npm run build:css` ile derlenir (tailwind.config.js). Eskiden CDN betiği sayfaya en sona stil eklediği için bu satır styles.css'ten SONRA gelmeli. -->
-    <link rel="stylesheet" href="css/tailwind.css?v=20261224-1">
+    <link rel="stylesheet" href="css/tailwind.css?v=20261225-1">
 </head>
 
 <body class="bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900 min-h-screen">
@@ -877,6 +877,7 @@
                     <input type="url" id="seriesImageUrl" name="seriesImageUrl" class="form-control" 
                            placeholder="https://example.com/image.jpg">
                     <img id="seriesImagePreview" class="image-preview hidden" alt="Poster önizleme">
+                    <p class="image-broken-note hidden" role="status"><i class="fas fa-triangle-exclamation"></i> Bu bağlantıdaki resim açılmıyor. Kaydedebilirsin; poster için yukarıdan adı arayıp doğru sonucu seç ya da başka bir bağlantı yapıştır.</p>
                     <small class="text-gray-400 mt-1">Poster linki (isteğe bağlı) ·
                         <button type="button" class="helper-link" data-helper="image" data-kind="series"><i class="fas fa-image"></i> Görsel ara</button>
                     </small>
@@ -1017,6 +1018,7 @@
                     <input type="url" id="movieImageUrl" name="movieImageUrl" class="form-control" 
                            placeholder="https://example.com/image.jpg">
                     <img id="movieImagePreview" class="image-preview hidden" alt="Poster önizleme">
+                    <p class="image-broken-note hidden" role="status"><i class="fas fa-triangle-exclamation"></i> Bu bağlantıdaki resim açılmıyor. Kaydedebilirsin; poster için yukarıdan adı arayıp doğru sonucu seç ya da başka bir bağlantı yapıştır.</p>
                     <small class="text-gray-400 mt-1">Poster linki (isteğe bağlı) ·
                         <button type="button" class="helper-link" data-helper="image" data-kind="movie"><i class="fas fa-image"></i> Görsel ara</button>
                     </small>
@@ -1613,25 +1615,25 @@
 
 
     <!-- Uygulama kodu: dosyalar bu sırayla yüklenir, main.js en sonda -->
-    <script src="js/core.js?v=20261224-1"></script>
-    <script src="js/merge.js?v=20261224-1"></script>
-    <script src="js/upcoming.js?v=20261224-1"></script>
-    <script src="js/cards.js?v=20261224-1"></script>
-    <script src="js/forms.js?v=20261224-1"></script>
-    <script src="js/autofill.js?v=20261224-1"></script>
-    <script src="js/tracking.js?v=20261224-1"></script>
-    <script src="js/sync.js?v=20261224-1"></script>
-    <script src="js/recommendations.js?v=20261224-1"></script>
-    <script src="js/sorting.js?v=20261224-1"></script>
-    <script src="js/extras.js?v=20261224-1"></script>
-    <script src="js/episodes.js?v=20261224-1"></script>
-    <script src="js/titles.js?v=20261224-1"></script>
-    <script src="js/story.js?v=20261224-1"></script>
-    <script src="js/share.js?v=20261224-1"></script>
-    <script src="js/journal.js?v=20261224-1"></script>
-    <script src="js/taste.js?v=20261224-1"></script>
-    <script src="js/explore.js?v=20261224-1"></script>
-    <script src="js/main.js?v=20261224-1"></script>
+    <script src="js/core.js?v=20261225-1"></script>
+    <script src="js/merge.js?v=20261225-1"></script>
+    <script src="js/upcoming.js?v=20261225-1"></script>
+    <script src="js/cards.js?v=20261225-1"></script>
+    <script src="js/forms.js?v=20261225-1"></script>
+    <script src="js/autofill.js?v=20261225-1"></script>
+    <script src="js/tracking.js?v=20261225-1"></script>
+    <script src="js/sync.js?v=20261225-1"></script>
+    <script src="js/recommendations.js?v=20261225-1"></script>
+    <script src="js/sorting.js?v=20261225-1"></script>
+    <script src="js/extras.js?v=20261225-1"></script>
+    <script src="js/episodes.js?v=20261225-1"></script>
+    <script src="js/titles.js?v=20261225-1"></script>
+    <script src="js/story.js?v=20261225-1"></script>
+    <script src="js/share.js?v=20261225-1"></script>
+    <script src="js/journal.js?v=20261225-1"></script>
+    <script src="js/taste.js?v=20261225-1"></script>
+    <script src="js/explore.js?v=20261225-1"></script>
+    <script src="js/main.js?v=20261225-1"></script>
 </body>
 
 </html>

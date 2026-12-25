@@ -696,6 +696,7 @@ function getAutoFillExtras(kind) {
 function updateImagePreview(input, preview) {
     if (!input || !preview) return;
     const url = safeUrl(input.value);
+    markPreviewBroken(preview, false);
     if (url) {
         preview.src = url;
         preview.classList.remove('hidden');

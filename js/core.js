@@ -574,16 +574,24 @@ function handleImageError(img) {
     }
 
     img.setAttribute('data-image-failed', 'true');
-    img.style.display = 'none';
-    const posterWrapper = img.closest('.poster-wrapper');
-    const placeholderHost = posterWrapper || img.parentElement;
-    if (placeholderHost) {
-        placeholderHost.innerHTML = `
-            <div class="w-full h-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
-                <i class="fas fa-image text-gray-400 text-4xl"></i>
-            </div>
-        `;
+    // Formdaki önizleme yerinde kalır: bağlantı değişince yeniden denenir
+    if (img.classList.contains('image-preview')) {
+        markPreviewBroken(img, true);
+        return;
     }
+    // Yalnızca görselin kendisi değişir; yanındaki rozet, düğme ve alanlara dokunulmaz
+    const placeholder = document.createElement('div');
+    const isOriginal = !!img.closest('.poster-original');
+    placeholder.className = `image-missing w-full ${isOriginal ? 'aspect-[2/3]' : 'h-full'} bg-slate-200 dark:bg-slate-700 flex items-center justify-center`;
+    placeholder.innerHTML = '<i class="fas fa-image text-slate-500 dark:text-slate-300 text-3xl"></i>';
+    img.replaceWith(placeholder);
+}
+
+function markPreviewBroken(preview, broken) {
+    preview.style.display = broken ? 'none' : '';
+    if (!broken) ['data-image-failed', 'data-fallback-tried', 'data-https-tried'].forEach(name => preview.removeAttribute(name));
+    const note = preview.parentElement && preview.parentElement.querySelector('.image-broken-note');
+    if (note) note.classList.toggle('hidden', !broken);
 }
 
 // Yüklenemeyen görseller tek yerden ele alınır (satır içi onerror güvenlik kuralına takılır).

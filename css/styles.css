@@ -3958,6 +3958,10 @@ body[data-accent="kiraz"].dark-theme {
 /* ---------- Ortak form parçaları ---------- */
 /* Tailwind'in köşeleri sıfırlamasını geri al: yazı alanları seçim kutularıyla aynı görünsün */
 input.form-control, textarea.form-control { border-radius: 10px; }
+input.tag-input { background: transparent; border: 0; border-radius: 6px; color: var(--text); }
+.image-broken-note { margin-top: 8px; font-size: 0.82rem; color: var(--text-muted); }
+.image-broken-note i { color: #f59e0b; }
+.image-broken-note.hidden { display: none; }
 .form-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
 .form-hint { display: block; margin: 4px 0 14px; font-size: 0.78rem; color: var(--text-muted); }
 .form-pair + .form-hint { margin-top: -6px; }

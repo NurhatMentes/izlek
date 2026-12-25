@@ -1900,3 +1900,35 @@ test('arama kutusu: yazılan bir özel kategoriye uyuyorsa altında önerilir', 
     assert.ok(hint.classList.contains('hidden'));
     w.close();
 });
+
+test('kırık poster: düzenleme formu bozulmaz, dizi ve film kaydedilir', () => {
+    const imageUrl = 'https://ornek.com/yok.jpg';
+    const w = loadApp({ seriesData: [{ id: 1, name: 'Bozkır', imageUrl, seasons: [{ id: 11, season: 1, totalEpisodes: 10, watchedEpisodes: 2 }] }], moviesData: [{ id: 2, name: 'Film', imageUrl }] });
+    const doc = w.document;
+    const fail = img => img.dispatchEvent(new w.Event('error'));
+    for (const [kind, id, list] of [['series', 1, 'seriesData'], ['movie', 2, 'moviesData']]) {
+        kind === 'series' ? w.editSeries(id) : w.editMovie(id);
+        const preview = doc.getElementById(kind + 'ImagePreview');
+        const note = preview.parentElement.querySelector('.image-broken-note');
+        fail(preview);
+        assert.equal(doc.getElementById(kind + 'ImageUrl').value, imageUrl);
+        assert.ok(!note.classList.contains('hidden'));
+        doc.getElementById(kind + 'MyRating').value = '8';
+        doc.getElementById(kind + 'Form').dispatchEvent(new w.Event('submit', { cancelable: true }));
+        assert.equal(w.eval(list + '[0].myRating'), 8);
+        assert.equal(w.eval(list + '[0].imageUrl'), imageUrl);
+        // Sonraki açılışta önizleme yeniden denenir
+        kind === 'series' ? w.editSeries(id) : w.editMovie(id);
+        assert.ok(note.classList.contains('hidden') && preview.style.display === '' && !preview.hasAttribute('data-image-failed'));
+        w.closeAllModals();
+    }
+    w.close();
+});
+
+test('kırık poster: karttaki rozet ve diğer öğeler yerinde kalır', () => {
+    const w = loadApp({ seriesData: [{ id: 1, name: 'A', imageUrl: 'https://ornek.com/yok.jpg', seasons: [] }] });
+    const wrapper = w.document.querySelector('.poster-wrapper');
+    wrapper.querySelector('img').dispatchEvent(new w.Event('error'));
+    assert.ok(wrapper.querySelector('.poster-badge') && wrapper.querySelector('.poster-info') && wrapper.querySelector('.image-missing'));
+    w.close();
+});

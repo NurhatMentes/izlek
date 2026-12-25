@@ -28,9 +28,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Sürüm etiketi: her yayında değiştirin (sw.js içindeki CACHE ile aynı tutun) -->
-    <link rel="stylesheet" href="css/styles.css?v=20261225-1">
+    <link rel="stylesheet" href="css/styles.css?v=20261225-2">
     <!-- Tailwind, `npm run build:css` ile derlenir (tailwind.config.js). Eskiden CDN betiği sayfaya en sona stil eklediği için bu satır styles.css'ten SONRA gelmeli. -->
-    <link rel="stylesheet" href="css/tailwind.css?v=20261225-1">
+    <link rel="stylesheet" href="css/tailwind.css?v=20261225-2">
 </head>
 
 <body class="bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900 min-h-screen">
@@ -540,6 +540,14 @@
         <div id="categoriesContent" class="tab-content hidden">
             <div class="card p-6 mb-6">
                 <h2 class="text-2xl font-bold mb-6">Kategori Yönetimi</h2>
+
+                <div class="recat-panel">
+                    <div>
+                        <h3>Kategoriler otomatik</h3>
+                        <p>Yeni eklediğin dizi ve filmlerin kategorisi TMDB'deki tür ve temalarından kendiliğinden belirlenir. Eskiden elle girdiklerini de aynı düzene geçirebilirsin; önce ne değişeceğini görürsün.</p>
+                    </div>
+                    <button type="button" id="openRecategorize" class="btn btn-primary"><i class="fas fa-wand-magic-sparkles mr-2"></i>Tümünü yeniden düzenle</button>
+                </div>
 
                 <div class="mb-6">
                     <h3 class="text-xl font-semibold mb-4">Yeni Kategori Ekle</h3>
@@ -1455,6 +1463,17 @@
         </div>
     </div>
 
+    <!-- Kategorileri yeniden düzenle -->
+    <div id="recategorizeModal" class="modal">
+        <div class="modal-content maintenance-modal-content recat">
+            <div class="flex items-center justify-between gap-3 mb-3">
+                <h2 class="text-xl font-bold"><i class="fas fa-wand-magic-sparkles mr-2 text-indigo-500"></i>Kategorileri yeniden düzenle</h2>
+                <button type="button" id="closeRecategorizeModal" class="close-trailer-btn !text-current" aria-label="Kapat">&times;</button>
+            </div>
+            <div id="recategorizeBody"></div>
+        </div>
+    </div>
+
     <!-- Veri bakımı -->
     <div id="maintenanceModal" class="modal">
         <div class="modal-content maintenance-modal-content">
@@ -1615,25 +1634,26 @@
 
 
     <!-- Uygulama kodu: dosyalar bu sırayla yüklenir, main.js en sonda -->
-    <script src="js/core.js?v=20261225-1"></script>
-    <script src="js/merge.js?v=20261225-1"></script>
-    <script src="js/upcoming.js?v=20261225-1"></script>
-    <script src="js/cards.js?v=20261225-1"></script>
-    <script src="js/forms.js?v=20261225-1"></script>
-    <script src="js/autofill.js?v=20261225-1"></script>
-    <script src="js/tracking.js?v=20261225-1"></script>
-    <script src="js/sync.js?v=20261225-1"></script>
-    <script src="js/recommendations.js?v=20261225-1"></script>
-    <script src="js/sorting.js?v=20261225-1"></script>
-    <script src="js/extras.js?v=20261225-1"></script>
-    <script src="js/episodes.js?v=20261225-1"></script>
-    <script src="js/titles.js?v=20261225-1"></script>
-    <script src="js/story.js?v=20261225-1"></script>
-    <script src="js/share.js?v=20261225-1"></script>
-    <script src="js/journal.js?v=20261225-1"></script>
-    <script src="js/taste.js?v=20261225-1"></script>
-    <script src="js/explore.js?v=20261225-1"></script>
-    <script src="js/main.js?v=20261225-1"></script>
+    <script src="js/core.js?v=20261225-2"></script>
+    <script src="js/merge.js?v=20261225-2"></script>
+    <script src="js/upcoming.js?v=20261225-2"></script>
+    <script src="js/cards.js?v=20261225-2"></script>
+    <script src="js/forms.js?v=20261225-2"></script>
+    <script src="js/autofill.js?v=20261225-2"></script>
+    <script src="js/tracking.js?v=20261225-2"></script>
+    <script src="js/sync.js?v=20261225-2"></script>
+    <script src="js/recommendations.js?v=20261225-2"></script>
+    <script src="js/sorting.js?v=20261225-2"></script>
+    <script src="js/extras.js?v=20261225-2"></script>
+    <script src="js/episodes.js?v=20261225-2"></script>
+    <script src="js/titles.js?v=20261225-2"></script>
+    <script src="js/story.js?v=20261225-2"></script>
+    <script src="js/share.js?v=20261225-2"></script>
+    <script src="js/journal.js?v=20261225-2"></script>
+    <script src="js/taste.js?v=20261225-2"></script>
+    <script src="js/explore.js?v=20261225-2"></script>
+    <script src="js/categories.js?v=20261225-2"></script>
+    <script src="js/main.js?v=20261225-2"></script>
 </body>
 
 </html>

@@ -1649,12 +1649,13 @@ function renderCategoryFilters() {
         const seriesCount = seriesData.filter(s => s.categories && s.categories.includes(cat.id)).length;
         const movieCount = moviesData.filter(m => m.categories && m.categories.includes(cat.id)).length;
 
-        seriesContainer.appendChild(buildChip(cat, seriesCount, currentSeriesCategory === cat.id, id => {
+        // Bu listede hiç yapımı olmayan kategori süzgeçte yer kaplamaz
+        if (seriesCount || currentSeriesCategory === cat.id) seriesContainer.appendChild(buildChip(cat, seriesCount, currentSeriesCategory === cat.id, id => {
             currentSeriesCategory = currentSeriesCategory === id ? null : id;
             renderCategoryFilters();
             filterSeries();
         }));
-        moviesContainer.appendChild(buildChip(cat, movieCount, currentMoviesCategory === cat.id, id => {
+        if (movieCount || currentMoviesCategory === cat.id) moviesContainer.appendChild(buildChip(cat, movieCount, currentMoviesCategory === cat.id, id => {
             currentMoviesCategory = currentMoviesCategory === id ? null : id;
             renderCategoryFilters();
             filterMovies();

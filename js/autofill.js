@@ -529,8 +529,8 @@ async function fetchTitleDetails(kind, result) {
 async function fetchTmdbTitleDetails(kind, result) {
     const path = kind === 'series' ? `/tv/${result.id}` : `/movie/${result.id}`;
     const append = kind === 'series'
-        ? 'videos,external_ids,watch/providers'
-        : 'videos,external_ids,watch/providers,release_dates';
+        ? 'videos,external_ids,watch/providers,keywords'
+        : 'videos,external_ids,watch/providers,release_dates,keywords';
     const d = await tmdbFetch(path, { append_to_response: append, include_video_language: 'tr,en,null' }, { noRetry: hasFallbackSource(kind) });
 
     let description = d.overview || '';
@@ -569,6 +569,7 @@ async function fetchTmdbTitleDetails(kind, result) {
             : d.runtime),
         genres,
         countries,
+        facts: categoryFacts(kind, d),
         status: d.status || '',
         collection: kind === 'movie' ? (d.belongs_to_collection ? { id: d.belongs_to_collection.id, name: collectionTitle(d.belongs_to_collection.name) } : { id: 0 }) : undefined,
         seasons: []
@@ -801,7 +802,7 @@ async function applyAutoFillResult(kind, result) {
     }
 
     // Kategoriler ve etiketler: mevcut seçime ekle
-    const matched = matchGenres(info.genres, { countries: info.countries });
+    const matched = categoriesForInfo(kind, info);
     const currentCats = getSelectedCategories(els.categorySelector);
     setSelectedCategories(els.categorySelector, Array.from(new Set([...currentCats, ...matched.categoryIds])));
     const container = document.getElementById(els.tagsContainer);
@@ -1082,7 +1083,7 @@ async function fillItem(kind, item, options) {
         filled.push('platform');
     }
     if (options.categories && (!item.categories || item.categories.length === 0)) {
-        const matched = matchGenres(info.genres, { countries: info.countries });
+        const matched = categoriesForInfo(kind, info);
         if (matched.categoryIds.length) {
             item.categories = matched.categoryIds;
             filled.push('kategori');

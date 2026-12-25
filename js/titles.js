@@ -125,7 +125,7 @@ async function addMovieDirect(rec) {
     const info = await fetchTitleDetails('movie', { source: 'tmdb', id: rec.id, title: rec.title, originalTitle: rec.originalTitle });
     if (findInMyList('movie', rec)) return false;
     const now = new Date().toISOString();
-    const matched = matchGenres(info.genres, { countries: info.countries });
+    const matched = categoriesForInfo('movie', info);
     moviesData.push(normalizeMovie({
         id: newId(), name: info.name || rec.title, originalName: info.originalName || undefined, watched: false,
         platform: info.platform || 'Diğer', categories: matched.categoryIds, tags: matched.tagNames,

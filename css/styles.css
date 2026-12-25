@@ -4085,3 +4085,37 @@ input.tag-input { background: transparent; border: 0; border-radius: 6px; color:
     .journal-tools label { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .explore-tile { transition: none; } }
+
+/* ---------- Otomatik kategoriler ---------- */
+.recat-panel { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px; margin-bottom: 26px; border-radius: 14px; background: var(--surface-3); }
+.recat-panel h3 { font-weight: 700; margin-bottom: 4px; }
+.recat-panel p { font-size: 0.88rem; line-height: 1.55; color: var(--text-muted); max-width: 68ch; }
+.recat-panel .btn { flex-shrink: 0; }
+.recat h3 { margin: 18px 0 10px; font-weight: 700; }
+.recat-lead { line-height: 1.55; }
+.recat-bar { display: block; width: 100%; height: 10px; margin: 18px 0 8px; appearance: none; border: 0; border-radius: 5px; overflow: hidden; background: var(--track); }
+.recat-bar::-webkit-progress-bar { background: var(--track); }
+.recat-bar::-webkit-progress-value { background: var(--primary); transition: width 0.2s; }
+.recat-bar::-moz-progress-bar { background: var(--primary); }
+.recat-count { font-size: 0.85rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.recat-warn { margin-top: 10px; font-size: 0.88rem; }
+.recat-warn > i { color: #f59e0b; }
+.recat-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 14px; }
+.recat-cats li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.recat-cats small { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.recat-facts { margin-top: 16px; font-size: 0.88rem; line-height: 1.7; }
+.recat-details { margin-top: 14px; font-size: 0.88rem; }
+.recat-details summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.recat-details ul { max-height: 320px; overflow-y: auto; }
+.recat-details li { padding: 8px 0; border-top: 1px solid var(--border); }
+.recat-details li b { display: block; }
+.recat-details li span { color: var(--text-muted); }
+.recat-name + .recat-name::before { content: ', '; }
+.recat-none { font-style: italic; }
+.recat .form-actions { position: sticky; bottom: -2rem; margin: 18px 0 -2rem; padding: 12px 0 1.5rem; background: var(--surface); }
+@media (max-width: 760px) {
+    .recat-panel { flex-direction: column; align-items: stretch; }
+    .recat .form-actions { flex-wrap: nowrap; }
+    .recat .form-actions .btn { padding-inline: 12px; font-size: 0.9rem; }
+    .recat .form-actions .btn-primary { flex: 1; }
+}

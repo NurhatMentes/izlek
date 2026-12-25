@@ -1932,3 +1932,79 @@ test('kırık poster: karttaki rozet ve diğer öğeler yerinde kalır', () => {
     assert.ok(wrapper.querySelector('.poster-badge') && wrapper.querySelector('.poster-info') && wrapper.querySelector('.image-missing'));
     w.close();
 });
+
+// --- Otomatik kategoriler ---
+test('kategoriler: TMDB tür ve temaları doğru kategorilere ayrılır', () => {
+    const w = loadApp();
+    const c = (kind, genreIds, keywords = [], language = 'en', countries = ['US']) => plain(w.classifyTitle(kind, { genreIds, keywords, language, countries }));
+    assert.deepEqual(c('series', [10765, 18, 80], ['time travel', 'parallel universe', 'small town', 'supernatural']), ['Dram', 'Suç', 'Bilim Kurgu']);
+    assert.deepEqual(c('series', [10765, 10759], ['dragon', 'magic', 'epic']), ['Aksiyon', 'Macera', 'Fantastik']);
+    assert.deepEqual(c('series', [10765]), ['Bilim Kurgu', 'Fantastik'], 'tema yoksa ikisi de');
+    assert.deepEqual(c('series', [10768, 18], ['politics', 'president']), ['Dram'], 'siyaset dizisi savaş sayılmaz');
+    assert.deepEqual(c('series', [18], ['joseon dynasty', 'historical drama'], 'ko', ['KR']), ['Dram', 'Tarih']);
+    assert.deepEqual(c('series', [16, 10759], [], 'ja', ['JP']), ['Aksiyon', 'Anime']);
+    assert.deepEqual(c('movie', [53, 80, 18], [], 'tr', ['TR']), ['Dram', 'Suç', 'Gerilim', 'Yerli']);
+    assert.deepEqual(c('movie', [28], [], 'en', ['US', 'TR']), ['Aksiyon'], 'Türkiye ortaklığı tek başına yerli yapmaz');
+    assert.deepEqual(c('movie', [], [], 'tr', ['TR']), [], 'türü olmayan yapım tahminle doldurulmaz');
+    w.close();
+});
+
+const RECAT = {
+    categoriesData: [{ id: 1, name: 'Aksiyon', color: '#000000' }, { id: 6, name: 'Polisiye', color: '#000000' }, { id: 7, name: 'Savaş', color: '#000000' }, { id: 8, name: 'Özel Liste', color: '#123456' }],
+    seriesData: [{ id: 1, name: 'Eşleşen', categories: [1, 7], tmdbId: 10, tmdbType: 'tv', seasons: [{ id: 11, season: 1, totalEpisodes: 4, watchedEpisodes: 2 }] }],
+    moviesData: [{ id: 2, name: 'Film', categories: [7], tmdbId: 20, tmdbType: 'movie' }, { id: 3, name: 'Bulunmayan', categories: [6, 8] }]
+};
+const RECAT_ROUTES = {
+    '/tv/10': { id: 10, genres: [{ id: 80 }, { id: 9648 }], keywords: { results: [] }, original_language: 'tr', origin_country: ['TR'] },
+    '/movie/20': { id: 20, genres: [{ id: 878 }], keywords: { keywords: [] }, original_language: 'en' },
+    '/search/movie': { results: [] }, '/search/multi': { results: [] }, '/search/tv': { results: [] }
+};
+
+test('kategoriler: yeniden düzenleme önce gösterir, onayla uygular, geri alınır', async () => {
+    const w = loadApp(RECAT);
+    mockTmdb(w, RECAT_ROUTES);
+    const doc = w.document;
+    const names = item => plain(w.eval(`${item}.categories.map(id => (categoriesData.find(c => c.id === id) || {}).name)`));
+    const start = w.eval('JSON.stringify([seriesData[0].categories, moviesData.map(m => m.categories), categoriesData])');
+    doc.getElementById('openRecategorize').click();
+    await settle(80);
+    assert.equal(w.eval('JSON.stringify([seriesData[0].categories, moviesData.map(m => m.categories), categoriesData])'), start, 'onaydan önce veri değişmez');
+    const text = doc.getElementById('recategorizeBody').textContent;
+    assert.ok(text.includes('Polisiye → Suç') && text.includes('Bulunmayan'));
+    doc.querySelector('[data-recat-apply]').click();
+    assert.deepEqual(names('seriesData[0]'), ['Suç', 'Gizem', 'Yerli']);
+    assert.deepEqual(names('moviesData[0]'), ['Bilim Kurgu']);
+    assert.deepEqual(names('moviesData[1]'), ['Suç', 'Özel Liste'], 'bulunamayan yapımın kategorisi korunur');
+    assert.deepEqual(plain(w.eval('categoriesData.map(c => c.name)')), ['Suç', 'Gizem', 'Bilim Kurgu', 'Yerli', 'Özel Liste']);
+    assert.equal(w.eval("categoriesData.find(c => c.name === 'Suç').id"), 6, 'Polisiye aynı numarayla Suç olur');
+    assert.equal(w.eval('seriesData[0].seasons[0].watchedEpisodes'), 2);
+    assert.deepEqual(Array.from(doc.querySelectorAll('#seriesCategoryFilters .category-option')).map(x => x.textContent.trim()), ['Suç (1)', 'Gizem (1)', 'Yerli (1)']);
+    assert.equal(w.getSnapshots().length, 1);
+    Array.from(doc.querySelectorAll('button')).find(b => b.textContent.trim() === 'Geri Al').click();
+    assert.deepEqual(names('seriesData[0]'), ['Aksiyon', 'Savaş']);
+    assert.deepEqual(plain(w.eval('categoriesData.map(c => c.name)')), ['Aksiyon', 'Polisiye', 'Savaş', 'Özel Liste']);
+    w.close();
+});
+
+test('kategoriler: yeni düzen öbür cihaza geçer, eski kategoriler geri gelmez', async () => {
+    const { a, b, exchange, same } = twoDevices(RECAT);
+    mockTmdb(a, RECAT_ROUTES);
+    a.openRecategorize();
+    await settle(80);
+    a.document.querySelector('[data-recat-apply]').click();
+    b.setSeasonWatched(1, 11, 3);
+    exchange();
+    assert.deepEqual(plain(b.eval('categoriesData.map(c => c.name).sort()')), plain(a.eval('categoriesData.map(c => c.name).sort()')));
+    assert.ok(!b.eval("categoriesData.some(c => c.name === 'Aksiyon' || c.name === 'Polisiye')"));
+    assert.equal(a.eval('seriesData[0].seasons[0].watchedEpisodes'), 3);
+    assert.ok(same());
+    a.close(); b.close();
+});
+
+test('kategoriler: yeni eklenen yapımın kategorisi yoksa oluşur, "Polisiye" varken ikinci bir "Suç" açılmaz', () => {
+    const w = loadApp({ categoriesData: [{ id: 6, name: 'Polisiye', color: '#112233' }] });
+    const r = plain(w.categoriesForInfo('movie', { genres: ['Suç', 'Gizem'], facts: { genreIds: [80, 9648], keywords: [], language: 'en', countries: ['US'] } }));
+    assert.deepEqual(r.categoryIds, [6, 900648]);
+    assert.equal(w.eval('categoriesData.length'), 2);
+    w.close();
+});

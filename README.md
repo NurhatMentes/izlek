@@ -61,7 +61,8 @@ Verilerin tarayıcında kalır; istersen kendi GitHub hesabın üzerinden cihazl
 ### ✨ Otomatik doldurma
 - Dizi ya da film adını yazmaya başla, posterli sonuç listesinden doğru olanı seç.
 - **Poster, Türkçe açıklama, puan, çıkış tarihi, süre ve YouTube fragmanı** kendiliğinden dolar.
-- TMDB türleri mevcut **kategori ve etiketlerinle** eşleştirilir (ör. Suç → Polisiye, Türk yapımı → Yerli).
+- **Kategoriler otomatik:** TMDB tür, tema ve ülke bilgisinden belirlenir (ör. Suç, Gizem, Anime, Yerli); eksik kategori kendiliğinden oluşur. Dizilerdeki "Bilim Kurgu & Fantazi" gibi birleşik türler temalarına bakılarak ayrılır.
+- **Tümünü yeniden düzenle** (Kategoriler sekmesi): eskiden elle girilen kategorileri aynı düzene geçirir. Önce ne değişeceğini gösterir, onaydan sonra uygular ve geri alınabilir.
 - Dizilerde **platform** (Türkiye yayın bilgisine göre) ve **tüm sezonlar ile bölüm sayıları** gelir.
 - **Eksikleri Tamamla** (Ayarlar): mevcut kayıtlardaki boş poster, fragman, açıklama, puan, tarih ve "nerede izlenir" bilgilerini toplu doldurur; dolu alanlara dokunmaz.
 - TMDB anahtarı yoksa diziler için sınırlı bir yedek kaynak (TVmaze, İngilizce) kullanılır. Gerçek IMDb puanı için isteğe bağlı OMDb anahtarı girilebilir.
@@ -252,6 +253,7 @@ js/                      Uygulama kodu; index.html'deki sırayla, aynı global k
   journal.js             Sinema günlüğü
   taste.js               Zevk haritası
   explore.js             Özel kategoriler (yeni kategori: EXPLORE_SETS)
+  categories.js          Otomatik kategoriler (kurallar: TV_THEME_RULES)
   main.js                Uygulamayı başlatır (en son yüklenir)
 sw.js                    Service worker (çevrimdışı çalışma)
 manifest.webmanifest     PWA bilgileri
@@ -280,6 +282,10 @@ Testler `js/` dosyalarını index.html'deki sırayla jsdom içinde çalıştır�
 `main` dalına her push'ta GitHub Actions siteyi GitHub Pages'e yayınlar. CSS ya da JS değiştiğinde, tarayıcıların eski dosyada takılı kalmaması için `index.html` içindeki tüm `?v=` etiketlerini ve `sw.js` içindeki önbellek adını **aynı yeni değere** güncelle. `index.html` içindeki satır içi betiği değiştirirsen CSP'deki sha256 değerini de yenile (test doğru değeri denetler); yeni bir servise istek atacaksan adresini `connect-src`'ye ekle.
 
 ## Sürüm notları
+
+### v2.8.0
+- Kategoriler otomatik belirlenir; mevcut arşiv önizlemeli olarak yeniden düzenlenebilir
+- Süzgeçte yalnızca içinde yapım olan kategoriler görünür
 
 ### v2.7.1
 - Posteri açılmayan dizi ve filmler düzenlenip kaydedilemiyordu, düzeltildi

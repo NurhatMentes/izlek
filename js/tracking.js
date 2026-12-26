@@ -486,6 +486,14 @@ function setupPickForMe() {
     openBtn.addEventListener('click', openPickModal);
     const closeBtn = document.getElementById('closePickModal');
     if (closeBtn) closeBtn.addEventListener('click', () => closeModal(pickModal));
+    // Kuyruktan önerilen yapım listeye eklendiyse yerine yenisi seçilir; vazgeçildiyse aynısı kalır
+    registerModalRefresh('pickModal', () => {
+        const [kind, ...rest] = lastPickKey.split(':');
+        if (kind !== 'queue') return;
+        const key = rest.join(':');
+        const rec = getQueue().find(r => recKey(r.kind, r.id) === key);
+        if (!rec || isInMyList(rec.kind, rec)) rollPick();
+    });
     ['pickRollBtn', 'pickAgainBtn'].forEach(id => {
         const btn = document.getElementById(id);
         if (btn) btn.addEventListener('click', rollPick);
@@ -515,7 +523,6 @@ function setupPickForMe() {
         if (queueAddBtn) {
             const rec = getQueue().find(r => recKey(r.kind, r.id) === queueAddBtn.getAttribute('data-pick-queue-add'));
             if (!rec) return;
-            closeModal(pickModal);
             addRecToList(rec, []);
             return;
         }

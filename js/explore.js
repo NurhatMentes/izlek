@@ -474,6 +474,8 @@ function setupExplore() {
     const modal = document.getElementById('exploreModal');
     if (!modal) return;
     document.getElementById('closeExploreModal').addEventListener('click', () => closeModal(modal));
+    // Listeye eklenen yapım "Listemdekileri gizle" açıksa listeden düşer, sayı da güncellenir
+    registerModalRefresh('exploreModal', () => renderExplore());
     document.getElementById('closeExploreForm').addEventListener('click', () => closeModal(document.getElementById('exploreFormModal')));
     document.getElementById('exploreForm').addEventListener('submit', submitExploreForm);
     document.getElementById('exploreFormDelete').addEventListener('click', deleteExploreSet);

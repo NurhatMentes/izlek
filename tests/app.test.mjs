@@ -2038,3 +2038,22 @@ test('film kartı: türler liste kartında görünür, fazlası "+N" olur, detay
     assert.deepEqual(Array.from(detail.querySelectorAll('.category-badge')).map(b => b.textContent.trim()), ['Komedi', 'Dram', 'Aile', 'Yerli']);
     w.close();
 });
+
+test('dizi kartı: aynı tür satırı liste kartında görünür, detayda tekrar edilmez', () => {
+    const w = loadApp({
+        categoriesData: [{ id: 1, name: 'Dram', color: '#047857' }, { id: 2, name: 'Suç', color: '#4f46e5' }, { id: 3, name: 'Gizem', color: '#7c3aed' }, { id: 4, name: 'Yerli', color: '#0f766e' }, { id: 5, name: 'Gerilim', color: '#c2410c' }],
+        seriesData: [
+            { id: 1, name: 'Beş Türlü', platform: 'Netflix', categories: [1, 2, 3, 4, 5], seasons: [{ season: 1, totalEpisodes: 8, watchedEpisodes: 2 }], createdAt: '2024-01-01T00:00:00Z' },
+            { id: 2, name: 'Türsüz Dizi', platform: 'Netflix', categories: [], seasons: [{ season: 1, totalEpisodes: 8, watchedEpisodes: 0 }], createdAt: '2024-01-02T00:00:00Z' }
+        ]
+    });
+    const card = name => Array.from(w.document.querySelectorAll('#seriesList .series-card')).find(c => c.querySelector('.card-title').textContent.includes(name));
+    const genres = card('Beş Türlü').querySelector('.card-genres');
+    assert.deepEqual(Array.from(genres.querySelectorAll('.category-badge')).map(b => b.textContent.trim()), ['Dram', 'Suç', 'Gizem']);
+    assert.equal(genres.querySelector('.card-genres-more').textContent.trim(), '+2');
+    assert.equal(card('Türsüz Dizi').querySelector('.card-genres'), null);
+    const detail = new w.DOMParser().parseFromString(w.renderSeriesCard(w.eval('seriesData[0]'), { detail: true }), 'text/html');
+    assert.equal(detail.querySelector('.card-genres'), null);
+    assert.equal(detail.querySelectorAll('.category-badge').length, 5);
+    w.close();
+});

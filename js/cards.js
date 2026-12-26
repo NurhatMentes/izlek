@@ -259,6 +259,7 @@ function renderSeriesCard(series, options = {}) {
                         ${series.imdbRating ? `<span class="ml-2 text-yellow-500" title="IMDb/TMDB puanı"><i class="fas fa-star"></i> ${esc(series.imdbRating)}</span>` : ''}
                         ${series.myRating != null ? `<span class="ml-2 text-pink-500" title="Benim puanım"><i class="fas fa-heart"></i> ${esc(series.myRating)}</span>` : ''}
                     </div>
+                    ${detail ? '' : renderCardGenres(series.categories)}
                     ${series.notes ? `<p class="my-note">${esc(series.notes)}</p>` : ''}
                     ${renderDescription('series', series)}
                     ${detail ? renderWhereNote(series) : (series.progressNote ? `<p class="where-note-chip" title="Nerede kaldım"><i class="fas fa-location-dot"></i> ${esc(series.progressNote)}</p>` : '')}

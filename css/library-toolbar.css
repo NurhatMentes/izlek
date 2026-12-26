@@ -210,7 +210,7 @@
 .lib-syntax-item {
     width: 100%;
     display: grid;
-    grid-template-columns: 148px minmax(0, 1fr);
+    grid-template-columns: 164px minmax(0, 1fr);
     align-items: center;
     gap: 10px;
     padding: 6px 8px;
@@ -227,6 +227,7 @@
 .lib-syntax-item:hover,
 .lib-syntax-item:focus-visible { background: var(--lib-soft-2); outline: none; }
 .lib-syntax-item span { color: var(--text-muted); }
+.lib-syntax-item code { justify-self: start; }
 
 .library-toolbar code {
     padding: 1px 6px;
@@ -472,7 +473,7 @@
     .lib-layout-section { display: none; }
     .lib-view { position: static; }
     .lib-view-popover { left: 0; right: 0; width: auto; }
-    .lib-status { width: 100%; }
+    .lib-status { width: 100%; mask-image: linear-gradient(to right, #000 88%, transparent); -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); }
     .library-toolbar .lib-selects { width: 100%; }
     .lib-select { flex: 1 1 150px; flex-direction: column; align-items: stretch; gap: 4px; }
     .library-toolbar .lib-select-control { width: 100%; min-width: 0; }

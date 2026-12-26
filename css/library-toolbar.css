@@ -1,0 +1,495 @@
+/* İzlek — Diziler ve Filmler sayfalarının ortak araç çubuğu (js/library-toolbar.js).
+   Renkler tema değişkenlerinden gelir (--surface, --border, --text, --primary...), açık/koyu ve tüm renk temalarında çalışır. */
+
+.library-toolbar {
+    --lib-soft: color-mix(in srgb, var(--text) 5%, transparent);
+    --lib-soft-2: color-mix(in srgb, var(--text) 9%, transparent);
+    --lib-h: 44px;
+    --lib-chip-h: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 20px;
+    /* Açılır paneller alttaki kartların üstünde kalsın */
+    position: relative;
+    z-index: 30;
+}
+
+.library-toolbar [hidden] { display: none !important; }
+
+/* --- 1. satır: arama + eylemler --- */
+.lib-row-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.lib-search {
+    position: relative;
+    flex: 1 1 340px;
+    min-width: 0;
+}
+
+.lib-search-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.lib-search-icon {
+    position: absolute;
+    left: 15px;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.library-toolbar .lib-search-input {
+    width: 100%;
+    height: var(--lib-h);
+    padding: 0 88px 0 42px;
+    border-radius: 12px;
+    font-size: 0.95rem;
+}
+
+.lib-kbd,
+.lib-icon-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.lib-kbd {
+    right: 46px;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+    border-radius: 6px;
+    font: 600 0.75rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.lib-search-input:focus ~ .lib-kbd,
+.lib-search-input:not(:placeholder-shown) ~ .lib-kbd { display: none; }
+
+.lib-icon-btn {
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.lib-icon-btn:hover,
+.lib-icon-btn[aria-expanded="true"] { background: var(--lib-soft-2); color: var(--primary); }
+.lib-help-toggle { right: 5px; }
+.lib-search-clear { right: 40px; }
+
+.library-toolbar .search-hint { margin-top: 8px; }
+
+.lib-actions {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.lib-view { position: relative; }
+
+.library-toolbar .lib-action,
+.library-toolbar .lib-add {
+    height: var(--lib-h);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 14px;
+    border-radius: 12px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transform: none;
+}
+
+.library-toolbar .lib-action { position: relative; }
+.library-toolbar .lib-add { padding: 0 18px; font-size: 0.925rem; }
+.library-toolbar .lib-view-toggle[aria-expanded="true"] { border-color: var(--primary); color: var(--primary); }
+
+.library-toolbar .bulk-selected-count {
+    min-width: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 0.7rem;
+    line-height: 20px;
+    text-align: center;
+}
+
+/* --- Açılır paneller: görünüm ayarları ve arama ipuçları --- */
+.lib-popover {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 45;
+    width: min(340px, calc(100vw - 32px));
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 18px 44px rgba(2, 6, 23, 0.35);
+}
+
+.lib-help-popover { left: 0; right: auto; width: min(460px, 100%); }
+
+.lib-pop-title { margin: 0 0 4px; font-weight: 700; font-size: 0.9rem; }
+
+.lib-pop-label {
+    display: block;
+    margin: 0 0 8px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.lib-pop-note { margin: 8px 0 0; font-size: 0.78rem; line-height: 1.45; color: var(--text-muted); }
+.lib-pop-section + .lib-pop-section { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+
+.library-toolbar .lib-seg {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin: 0;
+}
+
+.library-toolbar .layout-toggle.lib-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.library-toolbar .lib-seg .view-button,
+.library-toolbar .lib-seg .layout-toggle-btn {
+    width: auto;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 10px 4px;
+    border-radius: 10px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    box-shadow: none;
+    transform: none;
+}
+
+.library-toolbar .lib-seg .layout-toggle-btn { flex-direction: row; justify-content: center; }
+
+.library-toolbar .lib-seg .view-button.active,
+.library-toolbar .lib-seg .layout-toggle-btn.active {
+    background: color-mix(in srgb, var(--primary) 16%, transparent);
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.library-toolbar .lib-popover .lib-select-control { width: 100%; }
+
+.lib-syntax { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 2px; }
+
+.lib-syntax-item {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 164px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--text);
+    font-size: 0.8rem;
+    line-height: 1.35;
+    text-align: left;
+    cursor: pointer;
+}
+
+.lib-syntax-item:hover,
+.lib-syntax-item:focus-visible { background: var(--lib-soft-2); outline: none; }
+.lib-syntax-item span { color: var(--text-muted); }
+.lib-syntax-item code { justify-self: start; }
+
+.library-toolbar code {
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--primary) 13%, transparent);
+    color: var(--primary);
+    font: 600 0.76rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: nowrap;
+}
+
+/* --- 2. satır: durum sekmeleri + platform ve sıralama --- */
+.lib-row-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+}
+
+.lib-status {
+    display: flex;
+    gap: 3px;
+    max-width: 100%;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--lib-soft);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.lib-status::-webkit-scrollbar { display: none; }
+
+.library-toolbar .lib-status .filter-button {
+    flex: none;
+    padding: 7px 12px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: none;
+    text-shadow: none;
+    transform: none;
+}
+
+.library-toolbar .lib-status .filter-button:hover { background: var(--lib-soft-2); color: var(--text); }
+
+.library-toolbar .lib-status .filter-button.active {
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 38%, transparent);
+}
+
+.library-toolbar .lib-selects {
+    flex: 1 1 360px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-left: auto;
+}
+
+.lib-select {
+    flex: 0 1 250px;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.lib-select-label { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+
+.library-toolbar .lib-select-control {
+    width: 100%;
+    height: 36px;
+    min-width: 110px;
+    padding: 0 32px 0 10px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+}
+
+/* --- Kategori ve etiket satırları --- */
+.lib-chips-row {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 10px;
+}
+
+.lib-chips-row:has(> .lib-chips:empty),
+.lib-chips-row:has(> .lib-chips.hidden) { display: none; }
+
+.lib-chips-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: var(--lib-chip-h);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    cursor: help;
+}
+
+.library-toolbar .lib-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-height: var(--lib-chip-h);
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: none;
+    border: 0;
+}
+
+.lib-chips-row.expanded .lib-chips { max-height: none; }
+
+.library-toolbar .lib-chips .category-option {
+    height: var(--lib-chip-h);
+    margin: 0;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    box-shadow: none;
+    transform: none;
+}
+
+.library-toolbar .lib-chips .category-option span { margin-left: 6px; padding: 0 6px; min-width: 0; font-size: 0.7rem; }
+.library-toolbar .lib-chips .category-option.selected::after { border-radius: 0 999px 0 8px; }
+
+.library-toolbar .lib-chips .tag {
+    height: var(--lib-chip-h);
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--lib-soft);
+    color: var(--text);
+    font-size: 0.78rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transform: none;
+    box-shadow: none;
+}
+
+.library-toolbar .lib-chips .tag::before { content: '#'; margin-right: 2px; opacity: 0.5; }
+.library-toolbar .lib-chips .tag:hover { border-color: var(--primary); color: var(--primary); }
+
+.library-toolbar .lib-chips .tag.active {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: #fff;
+}
+
+.lib-more {
+    height: var(--lib-chip-h);
+    padding: 0 12px;
+    border: 1px dashed color-mix(in srgb, var(--primary) 50%, transparent);
+    border-radius: 999px;
+    background: none;
+    color: var(--primary);
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.lib-more:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); }
+
+/* --- Seçili süzgeçler: sonuç sayısı ve tek tek kaldırma --- */
+.lib-active {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border: 1px solid color-mix(in srgb, var(--primary) 24%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--primary) 8%, transparent);
+}
+
+.lib-result { margin-right: 4px; font-size: 0.82rem; color: var(--text-muted); }
+.lib-result b { color: var(--text); font-size: 0.9rem; }
+
+.lib-active-chip {
+    max-width: 280px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.78rem;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.lib-active-chip span { color: var(--text-muted); font-weight: 500; }
+.lib-active-chip i { opacity: 0.55; }
+.lib-active-chip:hover { border-color: var(--danger, #ef4444); }
+.lib-active-chip:hover i { color: var(--danger, #ef4444); opacity: 1; }
+
+.lib-clear-all {
+    margin-left: auto;
+    border: 0;
+    background: none;
+    color: var(--primary);
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.lib-clear-all:hover { text-decoration: underline; }
+
+.library-toolbar button:focus-visible,
+.library-toolbar select:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* --- Dar ekranlar --- */
+@media (max-width: 900px) {
+    .lib-search { flex-basis: 100%; }
+    .lib-actions { width: 100%; }
+    .lib-actions .lib-add { margin-left: auto; }
+}
+
+@media (max-width: 768px) {
+    .library-toolbar { padding: 14px; gap: 12px; }
+    .lib-layout-section { display: none; }
+    .lib-view { position: static; }
+    .lib-view-popover { left: 0; right: 0; width: auto; }
+    .lib-status { width: 100%; mask-image: linear-gradient(to right, #000 88%, transparent); -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); }
+    .library-toolbar .lib-selects { width: 100%; }
+    .lib-select { flex: 1 1 150px; flex-direction: column; align-items: stretch; gap: 4px; }
+    .library-toolbar .lib-select-control { width: 100%; min-width: 0; }
+    .lib-chips-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
+    .lib-chips-label { grid-column: 1 / -1; height: auto; }
+}
+
+@media (max-width: 560px) {
+    .library-toolbar .lib-action { width: var(--lib-h); padding: 0; }
+    .library-toolbar .lib-action > span:not(.bulk-selected-count) { display: none; }
+    .library-toolbar .lib-action .bulk-selected-count { position: absolute; top: -6px; right: -6px; }
+    .library-toolbar .lib-add { flex: 1; }
+    .lib-syntax-item { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .lib-search-input { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .library-toolbar * { transition: none !important; }
+}

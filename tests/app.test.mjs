@@ -2008,3 +2008,33 @@ test('kategoriler: yeni eklenen yapımın kategorisi yoksa oluşur, "Polisiye" v
     assert.equal(w.eval('categoriesData.length'), 2);
     w.close();
 });
+
+test('film kartı: türler liste kartında görünür, fazlası "+N" olur, detayda tamamı kalır', () => {
+    const categoriesData = [
+        { id: 1, name: 'Komedi', color: '#b45309' }, { id: 2, name: 'Dram', color: '#047857' },
+        { id: 3, name: 'Aile', color: '#be185d' }, { id: 4, name: 'Yerli', color: '#0f766e' }
+    ];
+    const w = loadApp({
+        categoriesData,
+        moviesData: [
+            { id: 1, name: 'Çok Türlü', platform: 'Netflix', watched: false, categories: [1, 2, 3, 4], createdAt: '2024-01-01T00:00:00Z' },
+            { id: 2, name: 'Türsüz', platform: 'Netflix', watched: false, categories: [], createdAt: '2024-01-02T00:00:00Z' },
+            { id: 3, name: 'Silinmiş Türlü', platform: 'Netflix', watched: false, categories: [99], createdAt: '2024-01-03T00:00:00Z' }
+        ]
+    });
+    const doc = w.document;
+    const card = name => Array.from(doc.querySelectorAll('#moviesList .movie-card')).find(c => c.querySelector('.card-title').textContent.includes(name));
+    const genres = card('Çok Türlü').querySelector('.card-genres');
+    assert.ok(genres);
+    assert.deepEqual(Array.from(genres.querySelectorAll('.category-badge')).map(b => b.textContent.trim()), ['Komedi', 'Dram', 'Aile']);
+    assert.equal(genres.querySelector('.card-genres-more').textContent.trim(), '+1');
+    assert.equal(genres.getAttribute('title'), 'Tür: Komedi, Dram, Aile, Yerli');
+    // Tür yoksa (ya da kategori silinmişse) boş satır çizilmez
+    assert.equal(card('Türsüz').querySelector('.card-genres'), null);
+    assert.equal(card('Silinmiş Türlü').querySelector('.card-genres'), null);
+    // Detay penceresinde tüm türler bir kez görünür, kısa satır tekrar edilmez
+    const detail = new w.DOMParser().parseFromString(w.renderMovieCard(w.eval('moviesData[0]'), { detail: true }), 'text/html');
+    assert.equal(detail.querySelector('.card-genres'), null);
+    assert.deepEqual(Array.from(detail.querySelectorAll('.category-badge')).map(b => b.textContent.trim()), ['Komedi', 'Dram', 'Aile', 'Yerli']);
+    w.close();
+});

@@ -4119,3 +4119,10 @@ input.tag-input { background: transparent; border: 0; border-radius: 6px; color:
     .recat .form-actions .btn { padding-inline: 12px; font-size: 0.9rem; }
     .recat .form-actions .btn-primary { flex: 1; }
 }
+
+/* Liste kartında tür satırı (kategori rozetlerinin küçük hâli) */
+.card-genres { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 8px; min-width: 0; }
+.card-genres .category-badge { margin: 0; font-size: 0.7rem; line-height: 1.2; padding: 2px 8px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-genres-more { font-size: 0.7rem; font-weight: 600; padding: 2px 7px; border-radius: 12px; border: 1px solid var(--border, rgba(148, 163, 184, 0.4)); opacity: 0.8; }
+.is-compact .card-genres .category-badge,
+.is-compact .card-genres-more { font-size: 0.65rem; padding: 1px 6px; }

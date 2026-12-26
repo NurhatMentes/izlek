@@ -10,6 +10,9 @@
     flex-direction: column;
     gap: 14px;
     padding: 18px 20px;
+    /* Açılır paneller alttaki kartların üstünde kalsın */
+    position: relative;
+    z-index: 30;
 }
 
 .library-toolbar [hidden] { display: none !important; }
@@ -281,7 +284,7 @@
     box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 38%, transparent);
 }
 
-.library-toolbar .lib-selects { display: flex; flex-wrap: wrap; gap: 10px; margin-left: 0; }
+.library-toolbar .lib-selects { display: flex; flex-wrap: wrap; gap: 10px; margin-left: auto; }
 
 .lib-select {
     display: flex;
@@ -296,7 +299,7 @@
 
 .library-toolbar .lib-select-control {
     height: 36px;
-    min-width: 160px;
+    min-width: 136px;
     padding: 0 32px 0 10px;
     border-radius: 10px;
     font-size: 0.85rem;

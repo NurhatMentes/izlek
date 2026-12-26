@@ -28,9 +28,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Sürüm etiketi: her yayında değiştirin (sw.js içindeki CACHE ile aynı tutun) -->
-    <link rel="stylesheet" href="css/styles.css?v=20261226-2">
+    <link rel="stylesheet" href="css/styles.css?v=20261226-4">
+    <link rel="stylesheet" href="css/library-toolbar.css?v=20261226-4">
     <!-- Tailwind, `npm run build:css` ile derlenir (tailwind.config.js). Eskiden CDN betiği sayfaya en sona stil eklediği için bu satır styles.css'ten SONRA gelmeli. -->
-    <link rel="stylesheet" href="css/tailwind.css?v=20261226-2">
+    <link rel="stylesheet" href="css/tailwind.css?v=20261226-4">
 </head>
 
 <body class="bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900 min-h-screen">
@@ -128,128 +129,8 @@
 
         <!-- Series Tab Content -->
         <div id="seriesContent" class="tab-content">
-            <div class="card p-6 mb-6">
-                <div class="grid grid-cols-1 gap-4">
-                    <div class="section-header flex justify-between items-center">
-                        <div class="search-container flex-grow mr-4">
-                            <div class="relative">
-                                <input type="text" id="searchSeries" class="form-control pl-10"
-                                    placeholder="Dizi ara...">
-                                <i
-                                    class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
-                            </div>
-                            <div id="searchSeriesHint" class="search-hint hidden" aria-live="polite"></div>
-                        </div>
-                        <div class="flex items-center gap-3">
-                            <button type="button" id="openSeasonScan" class="btn btn-secondary btn-sm season-scan-btn" title="Tüm dizilerde yeni sezon kontrolü"><i class="fas fa-satellite-dish mr-1"></i> Yeni sezonlar</button>
-                            <div class="view-options flex mr-2">
-                                <button class="view-button active" id="view1Col" data-view="1">
-                                    <i class="fas fa-list"></i>
-                                </button>
-                                <button class="view-button" id="view2Col" data-view="2">
-                                    <i class="fas fa-th-large"></i>
-                                </button>
-                                <button class="view-button" id="view3Col" data-view="3">
-                                    <i class="fas fa-th"></i>
-                                </button>
-                                <button class="view-button" id="view4Col" data-view="4" title="Küçük kartlar" aria-label="Küçük kartlar">
-                                    <i class="fas fa-grip"></i>
-                                </button>
-                            </div>
-                            <div class="flex items-center gap-2 mr-2">
-                                <span class="text-sm font-medium text-gray-600 dark:text-gray-300">Görsel oranı:</span>
-                                <select id="posterAspectSelectSeries" class="form-control text-sm py-1 px-2 min-w-[140px]">
-                                    <option value="original">Orijinal</option>
-                                    <option value="aspect-[2/3]">Dikey 2:3</option>
-                                    <option value="aspect-video">Yatay 16:9</option>
-                                    <option value="aspect-square">Kare 1:1</option>
-                                </select>
-                            </div>
-                            <div class="flex items-center gap-2 mr-2">
-                                <span class="hidden">Yerleşim:</span>
-                                <select id="layoutModeSelectSeries" class="hidden" aria-hidden="true" tabindex="-1">
-                                    <option value="grid">Grid</option>
-                                    <option value="masonry">Masonry</option>
-                                </select>
-                                <div class="layout-toggle">
-                                    <button id="layoutToggleGridSeries" class="layout-toggle-btn" data-mode="grid"><i class="fas fa-th mr-1"></i> Grid</button>
-                                    <button id="layoutToggleMasonrySeries" class="layout-toggle-btn" data-mode="masonry"><i class="fas fa-grip-vertical mr-1"></i> Masonry</button>
-                                </div>
-                            </div>
-                            <button id="openBulkEditFromSeries" class="btn btn-secondary bulk-edit-open">
-                                <i class="fas fa-layer-group mr-2"></i> Toplu Düzenle
-                                <span class="bulk-selected-count ml-2 text-xs px-2 py-1 rounded-full bg-indigo-600 text-white hidden">0</span>
-                            </button>
-                            <button id="addSeriesBtn" class="btn btn-primary">
-                                <i class="fas fa-plus mr-2"></i> Yeni Dizi
-                            </button>
-                        </div>
-                    </div>
-
-                                        <p class="search-hint">
-                        <span class="search-hint-label"><i class="fas fa-filter mr-1"></i>Aramada filtre:</span>
-                        <code>y:2008</code> <code>platform:netflix</code> <code>kategori:dram</code> <code>etiket:gizem</code> <code>puan:&gt;8</code> <code>durum:izleniyor</code> <code>tekrar:&gt;0</code>
-                    </p>
-                    <div class="filters-container bg-white/5 p-3 rounded-lg">
-                        <div class="flex flex-wrap gap-2 mb-3 items-center">
-                            <div class="flex flex-wrap gap-2">
-                                <button class="filter-button btn btn-secondary btn-sm active" data-filter="all">
-                                    <i class="fas fa-layer-group mr-1"></i> Tümü
-                                </button>
-                                <button class="filter-button btn btn-secondary btn-sm" data-filter="completed">
-                                    <i class="fas fa-check-circle mr-1"></i> Tamamlanan
-                                </button>
-                                <button class="filter-button btn btn-secondary btn-sm" data-filter="watching">
-                                    <i class="fas fa-play-circle mr-1"></i> İzleniyor
-                                </button>
-                                <button class="filter-button btn btn-secondary btn-sm" data-filter="planning">
-                                    <i class="fas fa-clock mr-1"></i> Planlanan
-                                </button>
-                                <button class="filter-button btn btn-secondary btn-sm" data-filter="paused">
-                                    <i class="fas fa-pause-circle mr-1"></i> Duraklatılan
-                                </button>
-                                <button class="filter-button btn btn-secondary btn-sm" data-filter="dropped">
-                                    <i class="fas fa-ban mr-1"></i> Bırakılan
-                                </button>
-                            </div>
-                            
-                            <div class="sort-row flex items-center gap-2 ml-auto">
-                                <span class="text-sm font-medium text-gray-600 dark:text-gray-300">Platform:</span>
-                                <select id="seriesPlatformFilter" class="form-control text-sm py-1 px-2 min-w-[120px]">
-                                    <option value="">Tümü</option>
-                                </select>
-                                <span class="text-sm font-medium text-gray-600 dark:text-gray-300">Sıralama:</span>
-                                <select id="seriesSortSelect" class="form-control text-sm py-1 px-2 min-w-[140px]">
-                                    <option value="recent">Son İzlenen</option>
-                                    <option value="near-end">Bitmeye En Yakın</option>
-                                    <option value="newest">En Yeni Eklenen</option>
-                                    <option value="oldest">En Eski Eklenen</option>
-                                    <option value="alphabetical">A-Z</option>
-                                    <option value="alphabetical-desc">Z-A</option>
-                                    <option value="rating-desc">IMDB Puanı (Yüksek)</option>
-                                    <option value="rating-asc">IMDB Puanı (Düşük)</option>
-                                    <option value="my-rating-desc">Benim Puanım (Yüksek)</option>
-                                    <option value="release-desc">Çıkış Tarihi (Yeni)</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="flex flex-col">
-                            <div class="flex items-center mb-2">
-                                <span
-                                    class="text-sm font-medium text-gray-600 dark:text-gray-300 mr-2">Kategoriler:</span>
-                                <div id="seriesCategoryFilters" class="flex flex-wrap items-center gap-2"></div>
-                            </div>
-
-                            <!-- Etiket bulutu -->
-                            <div id="seriesTagCloud" class="tag-cloud mt-2">
-                                <!-- Etiketler buraya dinamik olarak eklenecek -->
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
+            <!-- Araç çubuğu: js/library-toolbar.js çizer (Diziler ve Filmler aynı bileşeni kullanır) -->
+            <div class="card library-toolbar mb-6" data-library="series"></div>
             <div id="seriesPinnedWrap" class="pinned-wrap hidden">
                 <div class="pinned-label">
                     <i class="fas fa-thumbtack"></i> Sabitlenenler
@@ -274,118 +155,8 @@
 
         <!-- Movies Tab Content -->
         <div id="moviesContent" class="tab-content hidden">
-            <div class="card p-6 mb-6">
-                <div class="grid grid-cols-1 gap-4">
-                    <div class="section-header flex justify-between items-center">
-                        <div class="search-container flex-grow mr-4">
-                            <div class="relative">
-                                <input type="text" id="searchMovies" class="form-control pl-10"
-                                    placeholder="Film ara...">
-                                <i
-                                    class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
-                            </div>
-                            <div id="searchMoviesHint" class="search-hint hidden" aria-live="polite"></div>
-                        </div>
-                        <div class="flex items-center gap-3">
-                            <button type="button" id="openCollections" class="btn btn-secondary btn-sm" title="Filmlerinin ait olduğu seriler ve eksikleri"><i class="fas fa-layer-group mr-1"></i> Seriler</button>
-                            <div class="view-options flex mr-2">
-                                <button class="view-button active" id="view1ColMovies" data-view="1">
-                                    <i class="fas fa-list"></i>
-                                </button>
-                                <button class="view-button" id="view2ColMovies" data-view="2">
-                                    <i class="fas fa-th-large"></i>
-                                </button>
-                                <button class="view-button" id="view3ColMovies" data-view="3">
-                                    <i class="fas fa-th"></i>
-                                </button>
-                                <button class="view-button" id="view4ColMovies" data-view="4" title="Küçük kartlar" aria-label="Küçük kartlar">
-                                    <i class="fas fa-grip"></i>
-                                </button>
-                            </div>
-                            <div class="flex items-center gap-2 mr-2">
-                                <span class="text-sm font-medium text-gray-600 dark:text-gray-300">Görsel oranı:</span>
-                                <select id="posterAspectSelectMovies" class="form-control text-sm py-1 px-2 min-w-[140px]">
-                                    <option value="original">Orijinal</option>
-                                    <option value="aspect-[2/3]">Dikey 2:3</option>
-                                    <option value="aspect-video">Yatay 16:9</option>
-                                    <option value="aspect-square">Kare 1:1</option>
-                                </select>
-                            </div>
-                            <div class="flex items-center gap-2 mr-2">
-                                <span class="hidden">Yerleşim:</span>
-                                <select id="layoutModeSelectMovies" class="hidden" aria-hidden="true" tabindex="-1">
-                                    <option value="grid">Grid</option>
-                                    <option value="masonry">Masonry</option>
-                                </select>
-                                <div class="layout-toggle">
-                                    <button id="layoutToggleGridMovies" class="layout-toggle-btn" data-mode="grid"><i class="fas fa-th mr-1"></i> Grid</button>
-                                    <button id="layoutToggleMasonryMovies" class="layout-toggle-btn" data-mode="masonry"><i class="fas fa-grip-vertical mr-1"></i> Masonry</button>
-                                </div>
-                            </div>
-                            <button id="openBulkEditFromMovies" class="btn btn-secondary bulk-edit-open">
-                                <i class="fas fa-layer-group mr-2"></i> Toplu Düzenle
-                                <span class="bulk-selected-count ml-2 text-xs px-2 py-1 rounded-full bg-indigo-600 text-white hidden">0</span>
-                            </button>
-                            <button id="addMovieBtn" class="btn btn-primary">
-                                <i class="fas fa-plus mr-2"></i> Yeni Film
-                            </button>
-                        </div>
-                    </div>
-
-                                        <p class="search-hint">
-                        <span class="search-hint-label"><i class="fas fa-filter mr-1"></i>Aramada filtre:</span>
-                        <code>y:2008</code> <code>platform:netflix</code> <code>kategori:dram</code> <code>etiket:gizem</code> <code>puan:&gt;8</code> <code>durum:izlendi</code> <code>tekrar:&gt;0</code>
-                    </p>
-                    <div class="filters-container bg-white/5 p-3 rounded-lg">
-                        <div class="flex flex-wrap gap-2 mb-3 items-center">
-                            <div class="flex flex-wrap gap-2">
-                                <button class="filter-button btn btn-secondary btn-sm active" data-filter="all">
-                                    <i class="fas fa-layer-group mr-1"></i> Tümü
-                                </button>
-                                <button class="filter-button btn btn-secondary btn-sm" data-filter="watched">
-                                    <i class="fas fa-eye mr-1"></i> İzlendi
-                                </button>
-                                <button class="filter-button btn btn-secondary btn-sm" data-filter="not-watched">
-                                    <i class="fas fa-eye-slash mr-1"></i> İzlenmedi
-                                </button>
-                            </div>
-                            
-                            <div class="sort-row flex items-center gap-2 ml-auto">
-                                <span class="text-sm font-medium text-gray-600 dark:text-gray-300">Platform:</span>
-                                <select id="moviesPlatformFilter" class="form-control text-sm py-1 px-2 min-w-[120px]">
-                                    <option value="">Tümü</option>
-                                </select>
-                                <span class="text-sm font-medium text-gray-600 dark:text-gray-300">Sıralama:</span>
-                                <select id="moviesSortSelect" class="form-control text-sm py-1 px-2 min-w-[140px]">
-                                    <option value="recent">Son İzlenen</option>
-                                    <option value="newest">En Yeni Eklenen</option>
-                                    <option value="oldest">En Eski Eklenen</option>
-                                    <option value="alphabetical">A-Z</option>
-                                    <option value="alphabetical-desc">Z-A</option>
-                                    <option value="rating-desc">IMDB Puanı (Yüksek)</option>
-                                    <option value="rating-asc">IMDB Puanı (Düşük)</option>
-                                    <option value="my-rating-desc">Benim Puanım (Yüksek)</option>
-                                    <option value="release-desc">Çıkış Tarihi (Yeni)</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="flex flex-col">
-                            <div class="flex items-center mb-2">
-                                <span
-                                    class="text-sm font-medium text-gray-600 dark:text-gray-300 mr-2">Kategoriler:</span>
-                                <div id="moviesCategoryFilters" class="flex flex-wrap items-center gap-2"></div>
-                            </div>
-
-                            <!-- Etiket bulutu -->
-                            <div id="moviesTagCloud" class="tag-cloud mt-2">
-                                <!-- Etiketler buraya dinamik olarak eklenecek -->
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
+            <!-- Araç çubuğu: js/library-toolbar.js çizer (Diziler ve Filmler aynı bileşeni kullanır) -->
+            <div class="card library-toolbar mb-6" data-library="movies"></div>
             <div id="moviesPinnedWrap" class="pinned-wrap hidden">
                 <div class="pinned-label">
                     <i class="fas fa-thumbtack"></i> Sabitlenenler
@@ -1634,26 +1405,27 @@
 
 
     <!-- Uygulama kodu: dosyalar bu sırayla yüklenir, main.js en sonda -->
-    <script src="js/core.js?v=20261226-2"></script>
-    <script src="js/merge.js?v=20261226-2"></script>
-    <script src="js/upcoming.js?v=20261226-2"></script>
-    <script src="js/cards.js?v=20261226-2"></script>
-    <script src="js/forms.js?v=20261226-2"></script>
-    <script src="js/autofill.js?v=20261226-2"></script>
-    <script src="js/tracking.js?v=20261226-2"></script>
-    <script src="js/sync.js?v=20261226-2"></script>
-    <script src="js/recommendations.js?v=20261226-2"></script>
-    <script src="js/sorting.js?v=20261226-2"></script>
-    <script src="js/extras.js?v=20261226-2"></script>
-    <script src="js/episodes.js?v=20261226-2"></script>
-    <script src="js/titles.js?v=20261226-2"></script>
-    <script src="js/story.js?v=20261226-2"></script>
-    <script src="js/share.js?v=20261226-2"></script>
-    <script src="js/journal.js?v=20261226-2"></script>
-    <script src="js/taste.js?v=20261226-2"></script>
-    <script src="js/explore.js?v=20261226-2"></script>
-    <script src="js/categories.js?v=20261226-2"></script>
-    <script src="js/main.js?v=20261226-2"></script>
+    <script src="js/library-toolbar.js?v=20261226-4"></script>
+    <script src="js/core.js?v=20261226-4"></script>
+    <script src="js/merge.js?v=20261226-4"></script>
+    <script src="js/upcoming.js?v=20261226-4"></script>
+    <script src="js/cards.js?v=20261226-4"></script>
+    <script src="js/forms.js?v=20261226-4"></script>
+    <script src="js/autofill.js?v=20261226-4"></script>
+    <script src="js/tracking.js?v=20261226-4"></script>
+    <script src="js/sync.js?v=20261226-4"></script>
+    <script src="js/recommendations.js?v=20261226-4"></script>
+    <script src="js/sorting.js?v=20261226-4"></script>
+    <script src="js/extras.js?v=20261226-4"></script>
+    <script src="js/episodes.js?v=20261226-4"></script>
+    <script src="js/titles.js?v=20261226-4"></script>
+    <script src="js/story.js?v=20261226-4"></script>
+    <script src="js/share.js?v=20261226-4"></script>
+    <script src="js/journal.js?v=20261226-4"></script>
+    <script src="js/taste.js?v=20261226-4"></script>
+    <script src="js/explore.js?v=20261226-4"></script>
+    <script src="js/categories.js?v=20261226-4"></script>
+    <script src="js/main.js?v=20261226-4"></script>
 </body>
 
 </html>

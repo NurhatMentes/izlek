@@ -134,6 +134,7 @@ function filterSeries() {
     const seriesSortSelect = document.getElementById('seriesSortSelect');
     sortSeries(seriesSortSelect ? seriesSortSelect.value : 'recent');
     renderCardDetail();
+    renderActiveFilters('series');
 }
 
 // --- Platform filtresi ---
@@ -197,6 +198,7 @@ function filterMovies() {
     const moviesSortSelect = document.getElementById('moviesSortSelect');
     sortMovies(moviesSortSelect ? moviesSortSelect.value : 'recent');
     renderCardDetail();
+    renderActiveFilters('movies');
 }
 
 function setTagsInContainer(containerId, inputId, tags) {

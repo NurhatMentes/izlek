@@ -7,12 +7,29 @@ function renderYearBadge(releaseDate) {
     return match ? ` <span class="card-year">(${match[1]})</span>` : '';
 }
 
+// Yapımın kayıtlı kategorileri (silinmiş kategoriler atlanır)
+function itemCategories(categoryIds) {
+    return (categoryIds || []).map(catId => categoriesData.find(c => c.id === catId)).filter(Boolean);
+}
+
+function renderCategoryBadge(category) {
+    return `<span class="category-badge" style="--cat: ${safeColor(category.color)}">${esc(category.name)}</span>`;
+}
+
 function renderCategoryBadges(categoryIds) {
-    return (categoryIds || [])
-        .map(catId => categoriesData.find(c => c.id === catId))
-        .filter(Boolean)
-        .map(c => `<span class="category-badge" style="--cat: ${safeColor(c.color)}">${esc(c.name)}</span>`)
-        .join('');
+    return itemCategories(categoryIds).map(renderCategoryBadge).join('');
+}
+
+// Liste kartında tür satırı: ilk birkaç kategori, kalanlar "+N" olarak (tamamı detay penceresinde)
+const CARD_GENRE_LIMIT = 3;
+function renderCardGenres(categoryIds) {
+    const list = itemCategories(categoryIds);
+    if (!list.length) return '';
+    const rest = list.length - CARD_GENRE_LIMIT;
+    return `<div class="card-genres" title="Tür: ${esc(list.map(c => c.name).join(', '))}">
+        ${list.slice(0, CARD_GENRE_LIMIT).map(renderCategoryBadge).join('')}
+        ${rest > 0 ? `<span class="card-genres-more" aria-label="${rest} tür daha">+${rest}</span>` : ''}
+    </div>`;
 }
 
 function renderTagBadges(tags) {
@@ -327,6 +344,7 @@ function renderMovieCard(movie, options = {}) {
                         ${movie.imdbRating ? `<span class="ml-2 text-yellow-500" title="IMDb/TMDB puanı"><i class="fas fa-star"></i> ${esc(movie.imdbRating)}</span>` : ''}
                         ${movie.myRating != null ? `<span class="ml-2 text-pink-500" title="Benim puanım"><i class="fas fa-heart"></i> ${esc(movie.myRating)}</span>` : ''}
                     </div>
+                    ${detail ? '' : renderCardGenres(movie.categories)}
                     ${movie.notes ? `<p class="my-note">${esc(movie.notes)}</p>` : ''}
                     ${renderDescription('movie', movie)}
                 </div>

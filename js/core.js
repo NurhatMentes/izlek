@@ -1153,10 +1153,99 @@ function closeModal(modal) {
     }
     modal.classList.remove('active');
     if (modal.id === 'syncModal' && typeof stopQrScanner === 'function') stopQrScanner();
+    if (ADD_FORM_MODAL_IDS.includes(modal.id)) resumeSuspendedModals();
 }
 
 function closeAllModals() {
+    // Başka bir yere geçiliyor: askıdaki pencereler de geri açılmasın
+    suspendedModals = null;
     document.querySelectorAll('.modal.active').forEach(closeModal);
+}
+
+// =====================================================================
+// Pencereye geri dönüş: bir pencereden "Listeme Ekle" ile ekleme formu açılınca
+// pencere kapanmaz, askıya alınır; form kaydedilince ya da vazgeçilince aynı
+// sekme, süzgeç ve kaydırma yeriyle geri gelir.
+// =====================================================================
+const ADD_FORM_MODAL_IDS = ['seriesModal', 'movieModal'];
+const SCROLL_ANCHOR_SELECTOR = '[data-rec-key]';
+const SCROLL_ANCHOR_LIMIT = 12;
+const modalRefreshers = new Map();
+let suspendedModals = null;
+
+// Pencere geri açılınca içeriğini tazeleyen işlev (yoksa öneri kartlarının düğmeleri güncellenir)
+function registerModalRefresh(modalId, refresh) {
+    modalRefreshers.set(modalId, refresh);
+}
+
+function modalScroller(modal) {
+    return modal.querySelector('.modal-content') || modal;
+}
+
+function offsetInScroller(el, scroller) {
+    return el.getBoundingClientRect().top - scroller.getBoundingClientRect().top - scroller.clientTop + scroller.scrollTop;
+}
+
+// Kaydırma yeri + ekranda görünen ilk kartlar (eklenen kart gizlenirse yerine komşusu geçer)
+function captureModalScroll(modal) {
+    const scroller = modalScroller(modal);
+    const top = scroller.scrollTop;
+    const anchors = Array.from(scroller.querySelectorAll(SCROLL_ANCHOR_SELECTOR))
+        .map(el => ({ key: el.getAttribute('data-rec-key'), offset: offsetInScroller(el, scroller) - top, bottom: offsetInScroller(el, scroller) - top + el.offsetHeight }))
+        .filter(a => a.bottom > 0)
+        .slice(0, SCROLL_ANCHOR_LIMIT)
+        .map(({ key, offset }) => ({ key, offset }));
+    return { top, anchors };
+}
+
+function restoreModalScroll(modal, saved) {
+    const scroller = modalScroller(modal);
+    let target = saved.top;
+    const all = Array.from(scroller.querySelectorAll(SCROLL_ANCHOR_SELECTOR));
+    for (const anchor of saved.anchors) {
+        const el = all.find(x => x.getAttribute('data-rec-key') === anchor.key);
+        if (el) { target = offsetInScroller(el, scroller) - anchor.offset; break; }
+    }
+    scroller.scrollTop = Math.max(0, target);
+    return scroller.scrollTop;
+}
+
+// Açık pencereleri gizler ve hatırlar (pencere durumları silinmez)
+function suspendOpenModals() {
+    const active = Array.from(document.querySelectorAll('.modal.active'))
+        .filter(m => !ADD_FORM_MODAL_IDS.includes(m.id));
+    // Fragman pencereleri geçicidir; oynatıcı kapanır
+    active.filter(m => m.classList.contains('trailer-modal')).forEach(closeModal);
+    const keep = active.filter(m => !m.classList.contains('trailer-modal'));
+    suspendedModals = keep.length ? keep.map(modal => ({ modal, scroll: captureModalScroll(modal) })) : null;
+    keep.forEach(modal => modal.classList.remove('active'));
+}
+
+function resumeSuspendedModals() {
+    const list = suspendedModals;
+    suspendedModals = null;
+    if (!list) return;
+    list.forEach(({ modal, scroll }) => {
+        if (!modal.isConnected) return;
+        modal.classList.add('active');
+        const refresh = modalRefreshers.get(modal.id) || (typeof refreshRecCards === 'function' ? refreshRecCards : null);
+        let pending;
+        try { pending = refresh ? refresh(modal) : null; } catch (err) { console.error(err); }
+        restoreModalScroll(modal, scroll);
+        // Kayıttan sonra liste yeniden çizilebilir (ör. tazelenen veriler); kullanıcı
+        // bu arada kendisi kaydırmadıysa yer bir kez daha oturtulur
+        let userMoved = false;
+        const USER_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+        const onUser = () => { userMoved = true; };
+        USER_EVENTS.forEach(type => modal.addEventListener(type, onUser, { passive: true }));
+        setTimeout(() => USER_EVENTS.forEach(type => modal.removeEventListener(type, onUser)), 3000);
+        const settle = () => {
+            if (userMoved || !modal.classList.contains('active')) return;
+            restoreModalScroll(modal, scroll);
+        };
+        requestAnimationFrame(settle);
+        if (pending && typeof pending.then === 'function') pending.then(() => requestAnimationFrame(settle), () => {});
+    });
 }
 
 // Esc tuşu ve modal dışına tıklama ile kapatma

@@ -542,6 +542,93 @@ test('platform filtresi: seçenekler veriden üretilir ve liste süzülür', () 
     w.close();
 });
 
+test('araç çubuğu: Diziler ve Filmler aynı bileşenden çizilir, eski kimlikler korunur', () => {
+    const w = loadApp();
+    const doc = w.document;
+    const structure = kind => Array.from(doc.querySelectorAll(`.library-toolbar[data-library="${kind}"] .lib-row-main, .library-toolbar[data-library="${kind}"] .lib-row-filters, .library-toolbar[data-library="${kind}"] .lib-chips-row, .library-toolbar[data-library="${kind}"] .lib-active`)).map(el => el.className.split(' ').pop());
+    assert.deepEqual(structure('series'), structure('movies'));
+    assert.deepEqual(structure('series'), ['lib-row-main', 'lib-row-filters', 'lib-chips-row', 'lib-chips-row', 'lib-active']);
+    ['searchSeries', 'searchSeriesHint', 'openSeasonScan', 'view1Col', 'view4Col', 'posterAspectSelectSeries', 'layoutModeSelectSeries', 'layoutToggleGridSeries', 'layoutToggleMasonrySeries', 'openBulkEditFromSeries', 'addSeriesBtn', 'seriesPlatformFilter', 'seriesSortSelect', 'seriesCategoryFilters', 'seriesTagCloud',
+        'searchMovies', 'searchMoviesHint', 'openCollections', 'view1ColMovies', 'view4ColMovies', 'posterAspectSelectMovies', 'layoutModeSelectMovies', 'layoutToggleGridMovies', 'layoutToggleMasonryMovies', 'openBulkEditFromMovies', 'addMovieBtn', 'moviesPlatformFilter', 'moviesSortSelect', 'moviesCategoryFilters', 'moviesTagCloud']
+        .forEach(id => assert.equal(doc.querySelectorAll('#' + id).length, 1, id));
+    // Durum sekmeleri ve sıralama seçenekleri sayfaya özgü kalır
+    assert.deepEqual(Array.from(doc.querySelectorAll('#moviesContent .filter-button')).map(b => b.getAttribute('data-filter')), ['all', 'watched', 'not-watched']);
+    assert.equal(doc.querySelectorAll('#seriesContent .filter-button').length, 6);
+    assert.ok(doc.querySelector('#seriesSortSelect option[value="near-end"]'));
+    assert.equal(doc.querySelector('#moviesSortSelect option[value="near-end"]'), null);
+    // Görünüm paneli düğmeyle açılır, dışarı tıklayınca kapanır
+    const toggle = doc.querySelector('#moviesContent .lib-view-toggle');
+    const pop = doc.querySelector('#moviesContent .lib-view-popover');
+    assert.equal(pop.hidden, true);
+    toggle.click();
+    assert.equal(pop.hidden, false);
+    assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+    doc.body.click();
+    assert.equal(pop.hidden, true);
+    w.close();
+});
+
+test('araç çubuğu: etikete tıklamak aramaya etiket süzgeci ekler ve kaldırır', () => {
+    const w = loadApp({
+        moviesData: [
+            { id: 1, name: 'Uzay Filmi', platform: 'Netflix', tags: ['Bilim Kurgu'], categories: [], createdAt: '2024-01-01T00:00:00Z' },
+            { id: 2, name: 'Bilim Kurgu Belgeseli', platform: 'Netflix', tags: ['Belgesel'], categories: [], createdAt: '2024-01-02T00:00:00Z' }
+        ]
+    });
+    const doc = w.document;
+    const search = doc.getElementById('searchMovies');
+    const tag = () => doc.querySelector('#moviesTagCloud .tag[data-tag="Bilim Kurgu"]');
+    tag().click();
+    assert.equal(search.value, 'etiket:"Bilim Kurgu"');
+    // Yalnızca etiketi taşıyan film kalır (adında geçen değil)
+    assert.deepEqual(JSON.parse(JSON.stringify(w.eval('filteredMoviesData.map(m => m.name)'))), ['Uzay Filmi']);
+    assert.ok(tag().classList.contains('active'));
+    assert.equal(doc.querySelector('#moviesContent .lib-active').hidden, false);
+    tag().click();
+    assert.equal(search.value, '');
+    assert.ok(!tag().classList.contains('active'));
+    assert.equal(w.eval('filteredMoviesData.length'), 2);
+    w.close();
+});
+
+test('araç çubuğu: seçili süzgeçler özetlenir, tek tek ya da hepsi birden kaldırılır', () => {
+    const w = loadApp({
+        categoriesData: [{ id: 1, name: 'Dram', color: '#047857' }],
+        seriesData: [
+            { id: 1, name: 'Biten', platform: 'Netflix', categories: [1], seasons: [{ season: 1, totalEpisodes: 2, watchedEpisodes: 2 }], createdAt: '2024-01-01T00:00:00Z' },
+            { id: 2, name: 'Süren', platform: 'Max', categories: [1], seasons: [{ season: 1, totalEpisodes: 4, watchedEpisodes: 1 }], createdAt: '2024-01-02T00:00:00Z' },
+            { id: 3, name: 'Başlanmamış', platform: 'Netflix', categories: [], seasons: [{ season: 1, totalEpisodes: 4, watchedEpisodes: 0 }], createdAt: '2024-01-03T00:00:00Z' }
+        ]
+    });
+    const doc = w.document;
+    const active = doc.querySelector('#seriesContent .lib-active');
+    assert.equal(active.hidden, true, 'süzgeç yokken özet görünmez');
+
+    doc.querySelector('#seriesCategoryFilters .category-option').click();
+    const platform = doc.getElementById('seriesPlatformFilter');
+    platform.value = 'Netflix';
+    platform.dispatchEvent(new w.Event('change'));
+    doc.querySelector('#seriesContent .filter-button[data-filter="completed"]').click();
+
+    assert.equal(active.hidden, false);
+    assert.match(active.querySelector('.lib-result').textContent, /1\s*\/ 3 dizi gösteriliyor/);
+    const chipTexts = () => Array.from(active.querySelectorAll('.lib-active-chip')).map(c => c.textContent.replace(/\s+/g, ' ').trim());
+    assert.deepEqual(chipTexts(), ['Durum: Tamamlanan', 'Kategori: Dram', 'Platform: Netflix']);
+
+    active.querySelector('[data-clear="platform"]').click();
+    assert.equal(platform.value, '');
+    assert.equal(w.localStorage.getItem('seriesPlatformFilter'), '');
+    assert.deepEqual(chipTexts(), ['Durum: Tamamlanan', 'Kategori: Dram']);
+
+    active.querySelector('[data-clear="all"]').click();
+    assert.equal(active.hidden, true);
+    assert.equal(w.eval('currentSeriesFilter'), 'all');
+    assert.equal(w.eval('currentSeriesCategory'), null);
+    assert.ok(doc.querySelector('#seriesContent .filter-button[data-filter="all"]').classList.contains('active'));
+    assert.equal(w.eval('filteredSeriesData.length'), 3);
+    w.close();
+});
+
 test('yıllık özet: günlükten sayar, eski kayıtları iki kez saymaz', () => {
     const w = loadApp({
         categoriesData: [{ id: 1, name: 'Gerilim', color: '#ff0000' }, { id: 2, name: 'Komedi', color: '#00ff00' }],

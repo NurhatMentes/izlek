@@ -913,64 +913,33 @@ function updateMovieCategorySelector() {
     });
 }
 
-// Update series tag cloud
-function updateSeriesTagCloud() {
+// Dizi/film araç çubuğundaki etiket satırı: tıklanan etiket aramaya "etiket:" süzgeci olarak eklenir, yeniden tıklanınca kaldırılır
+function updateTagCloud(cloud, list, searchInput) {
+    if (!cloud) return;
     const allTags = new Set();
-    seriesData.forEach(series => {
-        if (series.tags && series.tags.length > 0) {
-            series.tags.forEach(tag => allTags.add(tag));
-        }
-    });
+    list.forEach(item => (item.tags || []).forEach(tag => allTags.add(tag)));
 
-    if (allTags.size > 0) {
-        seriesTagCloud.classList.remove('hidden'); // Ensure visibility
-        seriesTagCloud.style.display = 'flex'; // Explicitly set display
-        seriesTagCloud.innerHTML = Array.from(allTags).map(tag =>
-            `<span class="tag cursor-pointer" data-tag="${esc(tag)}">${esc(tag)}</span>`
-        ).join('');
-
-        // Add event listeners
-        document.querySelectorAll('#seriesTagCloud .tag').forEach(tagEl => {
-            tagEl.addEventListener('click', function () {
-                const tag = this.getAttribute('data-tag');
-                searchSeries.value = tag;
-                filterSeries();
-            });
-        });
-    } else {
-        seriesTagCloud.classList.add('hidden');
-        seriesTagCloud.style.display = 'none'; // Ensure hidden state
+    if (!allTags.size) {
+        cloud.classList.add('hidden');
+        cloud.innerHTML = '';
+        return;
     }
+    cloud.classList.remove('hidden');
+    cloud.innerHTML = Array.from(allTags).sort((a, b) => a.localeCompare(b, 'tr')).map(tag => {
+        const active = searchHasToken(searchInput, 'etiket', tag);
+        return `<button type="button" class="tag${active ? ' active' : ''}" data-tag="${esc(tag)}" aria-pressed="${active}">${esc(tag)}</button>`;
+    }).join('');
+    cloud.querySelectorAll('.tag').forEach(tagEl => {
+        tagEl.addEventListener('click', () => toggleSearchToken(searchInput, 'etiket', tagEl.getAttribute('data-tag')));
+    });
 }
 
-// Update movies tag cloud
+function updateSeriesTagCloud() {
+    updateTagCloud(seriesTagCloud, seriesData, searchSeries);
+}
+
 function updateMoviesTagCloud() {
-    const allTags = new Set();
-    moviesData.forEach(movie => {
-        if (movie.tags && movie.tags.length > 0) {
-            movie.tags.forEach(tag => allTags.add(tag));
-        }
-    });
-
-    if (allTags.size > 0) {
-        moviesTagCloud.classList.remove('hidden'); // Ensure visibility
-        moviesTagCloud.style.display = 'flex'; // Explicitly set display
-        moviesTagCloud.innerHTML = Array.from(allTags).map(tag =>
-            `<span class="tag cursor-pointer" data-tag="${esc(tag)}">${esc(tag)}</span>`
-        ).join('');
-
-        // Add event listeners
-        document.querySelectorAll('#moviesTagCloud .tag').forEach(tagEl => {
-            tagEl.addEventListener('click', function () {
-                const tag = this.getAttribute('data-tag');
-                searchMovies.value = tag;
-                filterMovies();
-            });
-        });
-    } else {
-        moviesTagCloud.classList.add('hidden');
-        moviesTagCloud.style.display = 'none'; // Ensure hidden state
-    }
+    updateTagCloud(moviesTagCloud, moviesData, searchMovies);
 }
 
 // Get series status (tüm sezonlara göre)

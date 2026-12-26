@@ -2143,6 +2143,7 @@ test('pencereye geri dönüş: benzerler, Ne izlesem ve başka yere geçiş', as
 
     await w.showSimilarFor('series', 1);
     await settle();
+    assert.match(doc.getElementById('recsModalStatus').textContent, /9 yapım, 9 tanesi listende yok/);
     const card = () => doc.querySelector('#recsModalList .rec-card[data-rec-key="series:104"]');
     assert.ok(card().querySelector('[data-rec-add]'));
     card().querySelector('[data-rec-add]').click();
@@ -2153,6 +2154,7 @@ test('pencereye geri dönüş: benzerler, Ne izlesem ve başka yere geçiş', as
     assert.ok(recs.classList.contains('active'), 'benzerler penceresi geri gelir');
     assert.equal(doc.querySelectorAll('#recsModalList .rec-card').length, 9, 'liste yeniden çekilmez');
     assert.ok(card().querySelector('.rec-inlist'), 'eklenen kart "Listende var" olur');
+    assert.match(doc.getElementById('recsModalStatus').textContent, /9 yapım, 8 tanesi listende yok/, 'sayı da güncellenir');
     assert.ok(!card().querySelector('[data-rec-add]'));
 
     // Başka yere geçilirse askıdaki pencere geri açılmaz

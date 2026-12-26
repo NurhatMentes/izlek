@@ -344,12 +344,27 @@ function renderThemeChips() {
         </div>`;
 }
 
+// Durum satırı: kaç yapım bulundu, kaçı listende yok (listeye eklenince yeniden hesaplanır)
+function themeStatusText({ lead, recs }) {
+    const notInList = recs.filter(r => !isInMyList(r.kind, r)).length;
+    return `${lead}: ${recs.length} yapım, ${notInList} tanesi listende yok.`;
+}
+
+// Pencere geri açılınca: liste yeniden çekilmez, kartların düğmeleri ve sayı güncellenir
+function refreshRecsModal(modal) {
+    refreshRecCards(modal);
+    const st = themeExplorer;
+    const statusEl = document.getElementById('recsModalStatus');
+    if (st && st.shown && statusEl) statusEl.textContent = themeStatusText(st.shown);
+}
+
 async function renderThemeResults() {
     const st = themeExplorer;
     if (!st) return;
     const statusEl = document.getElementById('recsModalStatus');
     const listEl = document.getElementById('recsModalList');
     const token = ++st.token;
+    st.shown = null; // eski seçimin sayısı yeni sonuçların üstüne yazılmasın
     renderThemeChips();
     listEl.innerHTML = '';
     statusEl.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Getiriliyor...';
@@ -384,8 +399,8 @@ async function renderThemeResults() {
             return;
         }
         const shown = recs.slice(0, st.limit);
-        const notInList = recs.filter(r => !isInMyList(r.kind, r)).length;
-        statusEl.textContent = `${lead}: ${recs.length} yapım, ${notInList} tanesi listende yok.`;
+        st.shown = { lead, recs };
+        statusEl.textContent = themeStatusText(st.shown);
         listEl.innerHTML = shown.map(r => renderRecCard(r, null, { poster: true, matchHtml: themeMatchHtml(st, r) })).join('')
             + (recs.length > shown.length
                 ? `<button type="button" class="btn btn-secondary theme-more" data-theme-more>Daha fazla göster (${recs.length - shown.length} yapım daha)</button>`
@@ -553,6 +568,7 @@ async function renderDiscover(forceRefresh) {
 
 function setupRecommendations() {
     document.getElementById('closeRecsModal').addEventListener('click', () => closeModal(recsModal));
+    registerModalRefresh('recsModal', refreshRecsModal);
     document.getElementById('refreshDiscoverBtn').addEventListener('click', () => renderDiscover(true));
     setupNewReleases();
     document.querySelectorAll('[data-discover-filter]').forEach(btn => {

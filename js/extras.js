@@ -4,7 +4,9 @@
 // =====================================================================
 // Öneriden listeye ekleme (öneriler, temalar, sonra izle kuyruğu, Ne izlesem?)
 // =====================================================================
+// Açık pencere askıya alınır; ekleme formu kapanınca kaldığı yerden geri gelir
 function addRecToList(rec, tags = []) {
+    suspendOpenModals();
     if (rec.kind === 'series') addSeries(rec.title); else addMovie(rec.title);
     if (tags.length) {
         const prefix = rec.kind === 'series' ? 'series' : 'movie';

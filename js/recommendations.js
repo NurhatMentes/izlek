@@ -87,10 +87,32 @@ async function fetchRecommendations(kind, tmdbId) {
     return items;
 }
 
+// Öneri kartının düğmeleri: listedeyse "Listende var", değilse ekle + kuyruk; her durumda "önerme"
+function renderRecActions(rec, key) {
+    const inList = isInMyList(rec.kind, rec);
+    const queued = !inList && isQueued(rec);
+    return `
+                    ${inList
+                        ? '<span class="rec-inlist"><i class="fas fa-check mr-1"></i>Listende var</span>'
+                        : `<button type="button" class="btn btn-primary btn-sm" data-rec-add="${esc(key)}"><i class="fas fa-plus mr-1"></i>Listeme Ekle</button>`}
+                    ${inList ? '' : `<button type="button" class="btn btn-secondary btn-sm rec-queue${queued ? ' is-queued' : ''}" data-rec-queue="${esc(key)}" title="${queued ? 'Sonra izle kuyruğundan çıkar' : 'Sonra izle kuyruğuna ekle'}" aria-pressed="${queued}"><i class="fas fa-bookmark"></i></button>`}
+                    <button type="button" class="btn btn-secondary btn-sm" data-rec-dismiss="${esc(key)}" title="Bunu bir daha önerme"><i class="fas fa-eye-slash"></i></button>
+                `;
+}
+
+// Pencere geri açılınca: kartları yeniden çizmeden yalnızca düğmeleri güncelle (kaydırma yeri bozulmaz)
+function refreshRecCards(root) {
+    root.querySelectorAll('.rec-card[data-rec-key]').forEach(card => {
+        const key = card.getAttribute('data-rec-key');
+        const rec = recsIndex.get(key);
+        const actions = card.querySelector('.rec-actions');
+        if (rec && actions) actions.innerHTML = renderRecActions(rec, key);
+    });
+}
+
 function renderRecCard(rec, reason, extra = {}) {
     const key = recKey(rec.kind, rec.id);
     recsIndex.set(key, rec);
-    const inList = isInMyList(rec.kind, rec);
     const typeText = rec.kind === 'series' ? 'Dizi' : 'Film';
     const poster = safeUrl(rec.poster);
     return `
@@ -107,13 +129,7 @@ function renderRecCard(rec, reason, extra = {}) {
                 ${reason ? `<div class="rec-reason"><i class="fas fa-heart mr-1"></i>${esc(reason)}</div>` : ''}
                 ${extra.matchHtml || ''}
                 ${rec.overview ? `<p class="rec-overview">${esc(rec.overview)}</p>` : ''}
-                <div class="rec-actions">
-                    ${inList
-                        ? '<span class="rec-inlist"><i class="fas fa-check mr-1"></i>Listende var</span>'
-                        : `<button type="button" class="btn btn-primary btn-sm" data-rec-add="${esc(key)}"><i class="fas fa-plus mr-1"></i>Listeme Ekle</button>`}
-                    ${inList ? '' : `<button type="button" class="btn btn-secondary btn-sm rec-queue${isQueued(rec) ? ' is-queued' : ''}" data-rec-queue="${esc(key)}" title="${isQueued(rec) ? 'Sonra izle kuyruğundan çıkar' : 'Sonra izle kuyruğuna ekle'}" aria-pressed="${isQueued(rec)}"><i class="fas fa-bookmark"></i></button>`}
-                    <button type="button" class="btn btn-secondary btn-sm" data-rec-dismiss="${esc(key)}" title="Bunu bir daha önerme"><i class="fas fa-eye-slash"></i></button>
-                </div>
+                <div class="rec-actions">${renderRecActions(rec, key)}</div>
             </div>
         </div>
     `;
@@ -600,7 +616,6 @@ function setupRecommendations() {
             const fromThemes = addBtn.closest('#recsModalList') && themeExplorer && themeExplorer.mode === 'themes'
                 ? themeExplorer.themes.filter(t => themeExplorer.selected.includes(t.id)).map(t => t.label.toLowerCase())
                 : [];
-            closeAllModals();
             addRecToList(rec, fromThemes);
             return;
         }

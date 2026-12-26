@@ -403,6 +403,9 @@ function setupTitles() {
     const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
     bind('closePersonModal', () => closeModal(document.getElementById('personModal')));
     bind('closeCollectionsModal', () => closeModal(document.getElementById('collectionsModal')));
+    // Eklenen yapım kişinin "Listendekiler" bölümüne, serinin "Listende" durumuna geçer
+    registerModalRefresh('personModal', () => renderPersonModal());
+    registerModalRefresh('collectionsModal', () => renderCollectionsModal());
     bind('collectionsScan', scanCollections);
     bind('openCollections', () => {
         const modal = document.getElementById('collectionsModal');

@@ -2057,3 +2057,202 @@ test('dizi kartı: aynı tür satırı liste kartında görünür, detayda tekra
     assert.equal(detail.querySelectorAll('.category-badge').length, 5);
     w.close();
 });
+
+test('pencereye geri dönüş: tema penceresinden eklenince form kapanınca pencere aynı süzgeç ve yerle geri gelir', async () => {
+    const w = loadApp({});
+    w.localStorage.setItem('tmdbKey', 'test');
+    const json = body => ({ ok: true, status: 200, json: async () => body });
+    const movies = Array.from({ length: 6 }, (_, i) => ({ id: 900 + i, title: 'Uzaylı Filmi ' + i, vote_average: 9 - i * 0.5, vote_count: 500, release_date: '2010-01-01', genre_ids: [878] }));
+    w.fetch = async url => {
+        const u = new URL(url);
+        if (u.pathname.endsWith('/discover/movie')) return json({ results: u.searchParams.get('page') === '1' ? movies : [], total_pages: 1 });
+        if (u.pathname.endsWith('/discover/tv')) return json({ results: [], total_pages: 1 });
+        return json({ results: [] });
+    };
+    const doc = w.document;
+    const tick = () => new Promise(r => setTimeout(r, 30));
+    const settle = async () => { for (let i = 0; i < 6; i++) await tick(); };
+    const modal = doc.getElementById('exploreModal');
+    const scroller = modal.querySelector('.modal-content');
+    const cards = () => Array.from(doc.querySelectorAll('#exploreResults .rec-card'));
+    const keys = () => cards().map(c => c.getAttribute('data-rec-key'));
+
+    // Basit yerleşim: kartlar alt alta, her biri 100 piksel
+    w.HTMLElement.prototype.getBoundingClientRect = function () {
+        const list = cards();
+        const i = list.indexOf(this);
+        const top = i >= 0 ? i * 100 - scroller.scrollTop : 0;
+        return { top, bottom: top + 90, left: 0, right: 0, width: 0, height: 90 };
+    };
+    Object.defineProperty(w.HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { return 90; } });
+
+    w.openExplore({ id: 'kw-1', temporary: true, name: 'Uzaylı istilası', icon: 'fa-hashtag', desc: 'Bu temayı taşıyan dizi ve filmler', keywordId: 1 });
+    await settle();
+    doc.querySelector('[data-explore-sort="top"]').click();
+    await settle();
+    assert.equal(cards().length, 6);
+    scroller.scrollTop = 200; // üçüncü kart en üstte
+
+    // Ekle: pencere gizlenir ama durumu silinmez
+    cards()[2].querySelector('[data-rec-add]').click();
+    assert.ok(doc.getElementById('movieModal').classList.contains('active'), 'ekleme formu açılır');
+    assert.ok(!modal.classList.contains('active'), 'pencere askıda');
+    assert.equal(doc.getElementById('movieName').value, 'Uzaylı Filmi 2');
+    await settle();
+
+    // Vazgeç: pencere aynı yerden döner, kart duruyor
+    doc.getElementById('cancelMovie').click();
+    assert.ok(modal.classList.contains('active'), 'vazgeçince pencere geri gelir');
+    assert.equal(w.eval('exploreState.sort'), 'top', 'sıralama korunur');
+    assert.equal(scroller.scrollTop, 200, 'kaydırma yeri korunur');
+    assert.equal(keys().length, 6);
+
+    // Kaydet: "Listemdekileri gizle" açık olduğu için kart düşer, komşusu yerinde kalır
+    const addedKey = keys()[2];
+    const nextKey = keys()[3];
+    cards()[2].querySelector('[data-rec-add]').click();
+    await settle();
+    doc.getElementById('movieForm').dispatchEvent(new w.Event('submit', { cancelable: true }));
+    assert.ok(w.eval("moviesData.some(m => m.name === 'Uzaylı Filmi 2')"), 'film listeye eklendi');
+    assert.ok(modal.classList.contains('active'), 'kaydedince pencere geri gelir');
+    assert.ok(!doc.getElementById('movieModal').classList.contains('active'));
+    assert.ok(!keys().includes(addedKey), 'eklenen kart gizlenir');
+    assert.ok(doc.getElementById('exploreHideMine').checked, 'gizle kutusu korunur');
+    assert.ok(doc.querySelector('[data-explore-sort="top"]').classList.contains('is-active'), 'sıralama düğmesi seçili kalır');
+    assert.match(doc.getElementById('exploreStatus').textContent, /5 yapım gösteriliyor, 1 tanesi gizli/);
+    assert.equal(keys().indexOf(nextKey) * 100 - scroller.scrollTop, 100, 'sonraki kart ekrandaki yerinde kalır');
+    await settle();
+    assert.equal(keys().indexOf(nextKey) * 100 - scroller.scrollTop, 100, 'sonradan da kaymaz');
+    w.close();
+});
+
+test('pencereye geri dönüş: benzerler, Ne izlesem ve başka yere geçiş', async () => {
+    const w = loadApp({ seriesData: [{ id: 1, name: 'Dark', categories: [], tmdbId: 70523, tmdbType: 'tv',
+        seasons: [{ season: 1, totalEpisodes: 10, watchedEpisodes: 10 }], createdAt: '2024-01-01T00:00:00Z' }] });
+    w.localStorage.setItem('tmdbKey', 'test');
+    const json = body => ({ ok: true, status: 200, json: async () => body });
+    w.fetch = async url => {
+        const u = new URL(url);
+        if (u.pathname.endsWith('/tv/70523/recommendations')) return json({ results: (u.searchParams.get('page') || '1') === '1' ? Array.from({ length: 9 }, (_, i) => ({ id: 100 + i, name: 'Benzer ' + i })) : [] });
+        return json({ results: [] });
+    };
+    const doc = w.document;
+    const tick = () => new Promise(r => setTimeout(r, 30));
+    const settle = async () => { for (let i = 0; i < 8; i++) await tick(); };
+    const recs = doc.getElementById('recsModal');
+
+    await w.showSimilarFor('series', 1);
+    await settle();
+    const card = () => doc.querySelector('#recsModalList .rec-card[data-rec-key="series:104"]');
+    assert.ok(card().querySelector('[data-rec-add]'));
+    card().querySelector('[data-rec-add]').click();
+    assert.ok(!recs.classList.contains('active'));
+    await settle();
+    doc.querySelector('#seasonsContainer .season-total-episodes').value = '8';
+    doc.getElementById('seriesForm').dispatchEvent(new w.Event('submit', { cancelable: true }));
+    assert.ok(recs.classList.contains('active'), 'benzerler penceresi geri gelir');
+    assert.equal(doc.querySelectorAll('#recsModalList .rec-card').length, 9, 'liste yeniden çekilmez');
+    assert.ok(card().querySelector('.rec-inlist'), 'eklenen kart "Listende var" olur');
+    assert.ok(!card().querySelector('[data-rec-add]'));
+
+    // Başka yere geçilirse askıdaki pencere geri açılmaz
+    doc.querySelector('#recsModalList .rec-card[data-rec-key="series:105"] [data-rec-add]').click();
+    w.closeAllModals();
+    assert.ok(!recs.classList.contains('active'));
+    w.addSeries();
+    doc.getElementById('cancelSeries').click();
+    assert.ok(!recs.classList.contains('active'), 'eski askı kalmaz');
+
+    // Ne izlesem: kuyruktaki yapım eklenince pencere döner ve yerine başkası seçilir
+    w.toggleQueue({ kind: 'movie', id: 501, title: 'Kuyruk Filmi', year: '2014' });
+    w.toggleQueue({ kind: 'movie', id: 502, title: 'Öbür Film', year: '2015' });
+    doc.getElementById('pickKind').value = 'queue';
+    w.openPickModal();
+    const pick = doc.getElementById('pickModal');
+    const shown = () => doc.querySelector('#pickResult .pick-title').textContent.trim().replace(/\s*\d{4}$/, '');
+    const first = shown();
+    doc.getElementById('pickResult').querySelector('[data-pick-queue-add]').click();
+    assert.ok(!pick.classList.contains('active'));
+    doc.getElementById('cancelMovie').click();
+    assert.ok(pick.classList.contains('active'), 'vazgeçince Ne izlesem geri gelir');
+    assert.equal(shown(), first, 'vazgeçince seçim değişmez');
+    doc.getElementById('pickResult').querySelector('[data-pick-queue-add]').click();
+    await settle();
+    doc.getElementById('movieForm').dispatchEvent(new w.Event('submit', { cancelable: true }));
+    assert.ok(pick.classList.contains('active'), 'kaydedince Ne izlesem geri gelir');
+    assert.notEqual(shown(), first, 'eklenenin yerine kuyruktan başkası gelir');
+    w.close();
+});
+
+test('pencereye geri dönüş: seriler, kişi ve paylaşım pencereleri de geri gelir', async () => {
+    const w = loadApp({ moviesData: [{ id: 1, name: 'Bir', tmdbId: 1, categories: [], collection: { id: 10, name: 'Seri' }, createdAt: '2024-01-01T00:00:00Z' }] });
+    w.localStorage.setItem('tmdbKey', 'test');
+    const json = body => ({ ok: true, status: 200, json: async () => body });
+    w.fetch = async url => {
+        const u = new URL(url);
+        if (u.pathname.endsWith('/collection/10')) return json({ id: 10, name: 'Seri Collection', parts: [
+            { id: 1, title: 'Bir', release_date: '1999-01-01' }, { id: 2, title: 'İki', release_date: '2001-01-01' }] });
+        return json({ results: [] });
+    };
+    const doc = w.document;
+    const tick = () => new Promise(r => setTimeout(r, 30));
+    const settle = async () => { for (let i = 0; i < 8; i++) await tick(); };
+    const submitMovie = () => doc.getElementById('movieForm').dispatchEvent(new w.Event('submit', { cancelable: true }));
+
+    // Seriler: eksik film eklenince pencere döner ve "Listende" olur
+    const collections = doc.getElementById('collectionsModal');
+    doc.getElementById('openCollections').click();
+    await settle();
+    doc.querySelector('#collectionsBody [data-rec-add="movie:2"]').click();
+    assert.ok(!collections.classList.contains('active'));
+    await settle();
+    submitMovie();
+    assert.ok(collections.classList.contains('active'), 'seriler penceresi geri gelir');
+    await settle();
+    assert.ok(!doc.querySelector('#collectionsBody [data-rec-add="movie:2"]'), 'eklenen film artık eksik değil');
+    assert.match(doc.getElementById('collectionsBody').textContent, /Listende/);
+    w.closeAllModals();
+
+    // Kişi penceresi: eklenen iş "Listendekiler" bölümüne geçer
+    w.eval(`personView = { id: 7, kind: 'all', limit: 12, data: { name: 'Oyuncu', works: [
+        { kind: 'movie', id: 31, title: 'Kişi Filmi', role: 'Baş rol' }, { kind: 'movie', id: 32, title: 'Öbür İş' }] } };
+        openModal(document.getElementById('personModal')); renderPersonModal();`);
+    const person = doc.getElementById('personModal');
+    doc.querySelector('#personBody [data-rec-add="movie:31"]').click();
+    await settle();
+    submitMovie();
+    assert.ok(person.classList.contains('active'), 'kişi penceresi geri gelir');
+    assert.ok(doc.querySelector('#personBody .person-mine').textContent.includes('Kişi Filmi'));
+    assert.ok(doc.querySelector('#personBody [data-rec-add="movie:32"]'), 'diğer işler yerinde');
+    w.closeAllModals();
+
+    // Paylaşım arama sonuçları: eklenen sonuç "Listende var" olur
+    w.openShareModal();
+    const share = doc.getElementById('shareModal');
+    doc.getElementById('shareResults').innerHTML = w.renderRecCard({ kind: 'movie', id: 41, title: 'Paylaşılan Film' }, null, { poster: true });
+    doc.querySelector('#shareResults [data-rec-add]').click();
+    await settle();
+    submitMovie();
+    assert.ok(share.classList.contains('active'), 'paylaşım penceresi geri gelir');
+    assert.ok(doc.querySelector('#shareResults .rec-inlist'));
+    w.close();
+});
+
+test('pencereye geri dönüş: detay penceresi durumunu korur, Esc ile kapanan form da geri getirir', async () => {
+    const w = loadApp({ moviesData: [{ id: 1, name: 'Bir', categories: [], createdAt: '2024-01-01T00:00:00Z' }] });
+    const doc = w.document;
+    const detail = doc.getElementById('cardDetailModal');
+    w.openCardDetail('movie', 1);
+    // Detaydaki seri şeridi gibi bir ekleme düğmesi
+    w.eval("recsIndex.set('movie:2', { kind: 'movie', id: 2, title: 'Devam Filmi' })");
+    doc.getElementById('cardDetailBody').insertAdjacentHTML('beforeend', '<button type="button" data-rec-add="movie:2">Ekle</button>');
+    doc.querySelector('#cardDetailBody [data-rec-add]').click();
+    assert.ok(!detail.classList.contains('active'));
+    doc.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape' }));
+    assert.ok(!doc.getElementById('movieModal').classList.contains('active'), 'Esc formu kapatır');
+    assert.ok(detail.classList.contains('active'), 'detay penceresi geri gelir');
+    assert.equal(w.eval('cardDetail && cardDetail.id'), 1, 'detaydaki kart aynı');
+    assert.ok(doc.querySelector('#cardDetailBody .movie-card, #cardDetailBody .card'), 'kart içeriği yerinde');
+    for (let i = 0; i < 8; i++) await new Promise(r => setTimeout(r, 30)); // otomatik doldurma bitsin
+    w.close();
+});

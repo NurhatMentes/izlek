@@ -1,0 +1,53 @@
+/* İzlek — "Farkı ne?" kartları (yapım detayında) */
+
+.differences { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.differences-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.differences-head h4 { font-weight: 600; }
+.diff-badge {
+    font-size: 0.68rem; font-weight: 600; letter-spacing: 0.02em; padding: 2px 8px; border-radius: 999px;
+    color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--primary) 25%, transparent);
+}
+.diff-help { font-size: 0.85rem; line-height: 1.5; color: var(--text-muted); margin-bottom: 10px; max-width: 62ch; }
+.diff-error { font-size: 0.85rem; color: var(--danger); margin-bottom: 8px; }
+.diff-footnote { margin-top: 10px; font-size: 0.75rem; line-height: 1.5; color: var(--text-muted); }
+
+.diff-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.diff-card {
+    position: relative; overflow: hidden; border-radius: 14px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.diff-card:hover { border-color: color-mix(in srgb, var(--primary) 40%, transparent); }
+.diff-card-inner { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+
+.diff-type {
+    align-self: flex-start; display: inline-flex; align-items: center; gap: 5px;
+    font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);
+}
+.diff-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 8px; }
+.diff-side { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.diff-side:last-child { text-align: right; align-items: flex-end; }
+.diff-side strong { font-size: 0.95rem; line-height: 1.25; overflow-wrap: anywhere; color: var(--text); }
+.diff-vs {
+    align-self: center; font-size: 0.68rem; font-weight: 800; text-transform: uppercase; padding: 3px 7px; border-radius: 999px;
+    color: #fff; background: linear-gradient(135deg, var(--primary), var(--secondary));
+}
+.diff-wiki { display: inline-flex; align-items: center; gap: 4px; font-size: 0.72rem; color: var(--text-muted); text-decoration: none; }
+.diff-wiki:hover { color: var(--primary); text-decoration: underline; }
+.diff-sentence { font-size: 0.88rem; line-height: 1.5; color: var(--text); padding-top: 8px; border-top: 1px dashed var(--border); }
+
+/* Spoiler kalkanı: içerik bulanık, üstünde açıklamalı açma düğmesi */
+.diff-card.is-hidden .diff-card-inner { filter: blur(7px); user-select: none; pointer-events: none; }
+.diff-reveal {
+    position: absolute; inset: 0; display: flex; align-items: center; gap: 10px; padding: 14px; text-align: left;
+    border: 0; cursor: pointer; color: var(--text); font-size: 0.8rem; line-height: 1.4;
+    background: color-mix(in srgb, var(--surface) 55%, transparent);
+}
+.diff-reveal i { font-size: 1.1rem; color: var(--warning); }
+.diff-reveal strong { display: block; font-size: 0.85rem; margin-bottom: 2px; }
+.diff-reveal:hover, .diff-reveal:focus-visible { background: color-mix(in srgb, var(--surface) 40%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+    .diff-card { transition: none; }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "izlek-farki-ne",
+  "private": true,
+  "type": "module",
+  "description": "İzlek \"Farkı ne?\" kartları için OpenRouter vekili (Cloudflare Worker)"
+}

@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <!-- Güvenlik kuralı: yalnızca bu sitenin kodu çalışır, veri yalnızca aşağıdaki adreslere gidebilir.
          Aşağıdaki satır içi betik değişirse sha256 değeri de değişmeli (testler kontrol eder). -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-BxuHNfbDkCIrE0Jk1ib2Vsfz4CiAnc88lK4YbUpp2oo=' https://www.youtube.com https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://api.themoviedb.org https://image.tmdb.org https://api.tvmaze.com https://static.tvmaze.com https://www.omdbapi.com https://m.media-amazon.com https://api.collectapi.com https://api.github.com https://gist.githubusercontent.com https://noembed.com https://www.youtube.com https://i.ytimg.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-BxuHNfbDkCIrE0Jk1ib2Vsfz4CiAnc88lK4YbUpp2oo=' https://www.youtube.com https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://api.themoviedb.org https://image.tmdb.org https://api.tvmaze.com https://static.tvmaze.com https://www.omdbapi.com https://m.media-amazon.com https://api.collectapi.com https://api.github.com https://gist.githubusercontent.com https://noembed.com https://www.youtube.com https://i.ytimg.com https://*.workers.dev; frame-src https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>İzlek — dizi ve film takibi</title>
     <meta name="theme-color" content="#6366f1">
@@ -28,10 +28,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Sürüm etiketi: her yayında değiştirin (sw.js içindeki CACHE ile aynı tutun) -->
-    <link rel="stylesheet" href="css/styles.css?v=20261226-4">
-    <link rel="stylesheet" href="css/library-toolbar.css?v=20261226-4">
+    <link rel="stylesheet" href="css/styles.css?v=20261230-1">
+    <link rel="stylesheet" href="css/library-toolbar.css?v=20261230-1">
+    <link rel="stylesheet" href="css/differences.css?v=20261230-1">
     <!-- Tailwind, `npm run build:css` ile derlenir (tailwind.config.js). Eskiden CDN betiği sayfaya en sona stil eklediği için bu satır styles.css'ten SONRA gelmeli. -->
-    <link rel="stylesheet" href="css/tailwind.css?v=20261226-4">
+    <link rel="stylesheet" href="css/tailwind.css?v=20261230-1">
 </head>
 
 <body class="bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900 min-h-screen">
@@ -964,6 +965,33 @@
             </div>
             <div id="apiKeyStatus" class="text-sm mb-6"></div>
 
+            <div id="farkiNeSettings" class="border-t pt-4 mb-6" style="border-color: var(--border-light)">
+                <h3 class="text-lg font-semibold mb-2"><i class="fas fa-code-compare mr-2"></i>"Farkı ne?" kartları</h3>
+                <p class="text-sm opacity-80 mb-3">
+                    Yapım detayında, o evrende sık karıştırılan ikilileri (karakter, araç, grup, yer) tek cümlelik farkla gösterir.
+                    Metni yapay zekâ yazar. Yapay zekâ anahtarı bu sitede <strong>tutulmaz</strong>: kendi Cloudflare Worker'ında gizli kalır,
+                    site yalnızca Worker'ın adresini ve senin belirlediğin <strong>erişim kodunu</strong> bilir.
+                    Kurulum adımları depodaki <code>workers/farki-ne/KURULUM.md</code> dosyasında.
+                </p>
+                <div class="form-group">
+                    <label for="farkiNeUrlInput">Worker adresi</label>
+                    <input type="url" id="farkiNeUrlInput" class="form-control" autocomplete="off" inputmode="url" placeholder="ör: https://izlek-farki-ne.kullaniciadi.workers.dev">
+                </div>
+                <div class="form-group">
+                    <label for="farkiNeTokenInput">Erişim kodu</label>
+                    <div class="flex gap-2">
+                        <input type="password" id="farkiNeTokenInput" class="form-control flex-1" autocomplete="off" placeholder="Worker'a ACCESS_TOKEN olarak girdiğin uzun rastgele kod">
+                        <button type="button" id="toggleFarkiNeToken" class="btn btn-secondary" title="Göster/Gizle"><i class="fas fa-eye"></i></button>
+                    </div>
+                    <small class="block mt-1 opacity-70">
+                        Kod yalnızca bu cihazda saklanır, senkronla başka cihaza gitmez. Kodu bilmeyen biri Worker'ı kullanamaz;
+                        kod sızarsa Worker'da değiştirmen yeter, yapay zekâ anahtarına dokunman gerekmez.
+                    </small>
+                </div>
+                <button type="button" id="saveFarkiNeBtn" class="btn btn-primary w-full"><i class="fas fa-plug mr-2"></i>Kaydet ve Test Et</button>
+                <div id="farkiNeStatus" class="text-sm mt-2"></div>
+            </div>
+
             <div class="border-t pt-4" style="border-color: var(--border-light)">
                 <h3 class="text-lg font-semibold mb-2"><i class="fas fa-wand-magic-sparkles mr-2"></i>Mevcut Kayıtlardaki Eksikleri Tamamla</h3>
                 <p class="text-sm opacity-80 mb-3">
@@ -1405,27 +1433,28 @@
 
 
     <!-- Uygulama kodu: dosyalar bu sırayla yüklenir, main.js en sonda -->
-    <script src="js/library-toolbar.js?v=20261226-4"></script>
-    <script src="js/core.js?v=20261226-4"></script>
-    <script src="js/merge.js?v=20261226-4"></script>
-    <script src="js/upcoming.js?v=20261226-4"></script>
-    <script src="js/cards.js?v=20261226-4"></script>
-    <script src="js/forms.js?v=20261226-4"></script>
-    <script src="js/autofill.js?v=20261226-4"></script>
-    <script src="js/tracking.js?v=20261226-4"></script>
-    <script src="js/sync.js?v=20261226-4"></script>
-    <script src="js/recommendations.js?v=20261226-4"></script>
-    <script src="js/sorting.js?v=20261226-4"></script>
-    <script src="js/extras.js?v=20261226-4"></script>
-    <script src="js/episodes.js?v=20261226-4"></script>
-    <script src="js/titles.js?v=20261226-4"></script>
-    <script src="js/story.js?v=20261226-4"></script>
-    <script src="js/share.js?v=20261226-4"></script>
-    <script src="js/journal.js?v=20261226-4"></script>
-    <script src="js/taste.js?v=20261226-4"></script>
-    <script src="js/explore.js?v=20261226-4"></script>
-    <script src="js/categories.js?v=20261226-4"></script>
-    <script src="js/main.js?v=20261226-4"></script>
+    <script src="js/library-toolbar.js?v=20261230-1"></script>
+    <script src="js/core.js?v=20261230-1"></script>
+    <script src="js/merge.js?v=20261230-1"></script>
+    <script src="js/upcoming.js?v=20261230-1"></script>
+    <script src="js/cards.js?v=20261230-1"></script>
+    <script src="js/forms.js?v=20261230-1"></script>
+    <script src="js/autofill.js?v=20261230-1"></script>
+    <script src="js/tracking.js?v=20261230-1"></script>
+    <script src="js/sync.js?v=20261230-1"></script>
+    <script src="js/recommendations.js?v=20261230-1"></script>
+    <script src="js/sorting.js?v=20261230-1"></script>
+    <script src="js/extras.js?v=20261230-1"></script>
+    <script src="js/episodes.js?v=20261230-1"></script>
+    <script src="js/titles.js?v=20261230-1"></script>
+    <script src="js/story.js?v=20261230-1"></script>
+    <script src="js/share.js?v=20261230-1"></script>
+    <script src="js/journal.js?v=20261230-1"></script>
+    <script src="js/taste.js?v=20261230-1"></script>
+    <script src="js/explore.js?v=20261230-1"></script>
+    <script src="js/categories.js?v=20261230-1"></script>
+    <script src="js/differences.js?v=20261230-1"></script>
+    <script src="js/main.js?v=20261230-1"></script>
 </body>
 
 </html>

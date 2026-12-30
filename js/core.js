@@ -479,7 +479,7 @@ function applyRemoteData(data) {
 // =====================================================================
 // İnternetten gelen bilgilerin önbelleği (silinse de yeniden getirilebilir)
 // =====================================================================
-const API_CACHE_PATTERN = /^(recsCache|recsDeep|themeCache|themeTitles2?|episodes|extras|collection|person|explore):|^(tasteFacts|keywordIds)$/;
+const API_CACHE_PATTERN = /^(recsCache|recsDeep|themeCache|themeTitles2?|episodes|extras|collection|person|explore|differences):|^(tasteFacts|keywordIds)$/;
 
 function readApiCache(key) {
     const value = safeParse(key, null);

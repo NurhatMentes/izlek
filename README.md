@@ -29,6 +29,7 @@ Verilerin tarayıcında kalır; istersen kendi GitHub hesabın üzerinden cihazl
 - **Otomatik doldurma:** adı yaz, listeden seç; poster, açıklama, fragman, sezonlar ve platform TMDB'den gelir.
 - **Yeni sezon takibi:** tek tıkla ya da haftada bir kendiliğinden tüm dizilerini tarar; çıkmış sezonu ekler, tarihi belli olanı kartta geri sayımla gösterir.
 - **Sırada ne var?:** bir yapımın temalarına (zaman yolculuğu, paralel evren…) göre isabetli dizi ve film önerileri.
+- **Farkı ne?:** bir evrende sık karıştırılan ikililer (Mandalorian ile ödül avcısı, Jedi ile Sith…) tek cümlelik farkla; izlemediğin sezonun bilgisi bulanık gelir.
 - **Sinema günlüğü:** her izleyişin tarihi, puanı, notu ve kiminle izlediğin; tekrar izlesen de eskisi kaybolmaz.
 - **Zevk haritası:** hangi türleri, temaları ve kişileri sevdiğin, yalnızca izlediklerinden ve puanlarından çıkar.
 - **Özel kategoriler:** "Kore tarihi dönem", "yılbaşı özel", "beyin yakan" gibi hazır listeler; istersen kendininkini kur.
@@ -106,6 +107,12 @@ Verilerin tarayıcında kalır; istersen kendi GitHub hesabın üzerinden cihazl
 
 ### 🎭 Oyuncular ve yönetmenler
 - Detayın altında kadro var; bir isme basınca o kişinin **listendeki yapımları** ve **listende olmayan işleri** açılır.
+
+### 🆚 Farkı ne?
+- Detay penceresinde, o yapımın evreninde sık karıştırılan **karakter, araç, grup, yer, nesne ve kavram** ikilileri yan yana, aralarındaki fark **tek cümleyle** yazar.
+- Metni yapay zekâ (OpenRouter üzerinden ucuz bir model) bir kez üretir; sonra cihazda ve sunucuda saklanır, tekrar açmak ücretsizdir. Her adın yanındaki **Wiki** bağlantısı o evrenin Fandom wiki sayfasını açar; sayfa kesin bulunamadıysa wiki içinde arar.
+- **Spoiler kalkanı:** bir ikili, henüz başlamadığın bir sezonun olaylarını ya da bitirmediğin yapımın önemli bir sürprizini açık ediyorsa bulanık gelir; dokununca açılır.
+- Yapay zekâ anahtarı sitede durmaz: kendi Cloudflare Worker'ında gizli kalır, site yalnızca Worker adresini ve kişisel erişim kodunu bilir. Kurulum: [`workers/farki-ne/KURULUM.md`](workers/farki-ne/KURULUM.md).
 
 ### 🔗 Bağlantıdan ekleme
 - **Bağlantıdan ekle:** IMDb, TMDB, YouTube, Letterboxd bağlantısı ya da Netflix'in paylaşım metnini yapıştır, yapım bulunup ekleme penceresi dolu açılsın.
@@ -212,6 +219,7 @@ Her değişiklik birkaç saniye içinde buluta yazılır; uygulama açılınca, 
 - TMDB, OMDb ve GitHub anahtarları **yalnızca o cihazın tarayıcısında** tutulur; repoya, yedek dosyasına, gist'e ya da diğer cihazlara gönderilmez.
 - Şifrelenmiş değildir: aynı tarayıcı profiline erişen biri görebilir. `nurhatmentes.github.io` altındaki diğer GitHub Pages siteleri de aynı depoyu paylaşır.
 - Proje eskiden **İzleme Takip** adıyla `nurhatmentes.github.io/Series-Film-Checklist` adresindeydi. Adres aynı alan adında kaldığı için o tarayıcıdaki verilerin yeni adreste de durur; telefona kurduğun uygulamayı ve yer imlerini yeni adresle yeniden eklemen yeterli.
+- **"Farkı ne?" için yapay zekâ anahtarı tarayıcıya hiç gelmez**: Cloudflare Worker'ında gizli değişken olarak durur. Tarayıcıda yalnızca Worker adresi ve erişim kodu tutulur (senkrona girmez). Kod sızarsa yalnızca Worker'daki kodu değiştirmen yeter.
 - GitHub anahtarı yalnızca "gist" iznine sahip olmalı; repolarına erişemez. Şüphe hâlinde anahtarı sağlayıcının sitesinden iptal edip yenisini oluştur.
 
 ### Sayfa koruması
@@ -234,6 +242,7 @@ Her değişiklik birkaç saniye içinde buluta yazılır; uygulama açılınca, 
 index.html               Sayfa yapısı
 css/styles.css           Stiller (tema değişkenleri dahil)
 css/tailwind.css         Önceden derlenmiş Tailwind (npm run build:css)
+css/differences.css      "Farkı ne?" kartlarının stilleri
 js/                      Uygulama kodu; index.html'deki sırayla, aynı global kapsamda yüklenir
   core.js                Ortak yardımcılar, veri modeli, görünüm, pencereler
   merge.js               Cihazlar arası alan alan birleştirme
@@ -254,11 +263,14 @@ js/                      Uygulama kodu; index.html'deki sırayla, aynı global k
   taste.js               Zevk haritası
   explore.js             Özel kategoriler (yeni kategori: EXPLORE_SETS)
   categories.js          Otomatik kategoriler (kurallar: TV_THEME_RULES)
+  differences.js         "Farkı ne?" kartları (fetchDifferences ve renderDifferenceCards başka ekranlarda da kullanılabilir)
   main.js                Uygulamayı başlatır (en son yüklenir)
 sw.js                    Service worker (çevrimdışı çalışma)
 manifest.webmanifest     PWA bilgileri
 icon.svg, icon-*.png     Uygulama simgesi (logo)
 tests/app.test.mjs       jsdom ile uygulama testleri
+tests/farki-ne-worker.test.mjs  "Farkı ne?" Worker'ının güvenlik testleri
+workers/farki-ne/        "Farkı ne?" için Cloudflare Worker (OpenRouter vekili); sitede yayınlanmaz
 docs/                    Logo (logo.svg, logo-dark.svg), README bandı ve ekran görüntüleri
 ```
 
@@ -282,6 +294,10 @@ Testler `js/` dosyalarını index.html'deki sırayla jsdom içinde çalıştır�
 `main` dalına her push'ta GitHub Actions siteyi GitHub Pages'e yayınlar. CSS ya da JS değiştiğinde, tarayıcıların eski dosyada takılı kalmaması için `index.html` içindeki tüm `?v=` etiketlerini ve `sw.js` içindeki önbellek adını **aynı yeni değere** güncelle. `index.html` içindeki satır içi betiği değiştirirsen CSP'deki sha256 değerini de yenile (test doğru değeri denetler); yeni bir servise istek atacaksan adresini `connect-src`'ye ekle.
 
 ## Sürüm notları
+
+### v2.9.0
+- "Farkı ne?" kartları: bir evrende sık karıştırılan ikililer tek cümlelik farkla, Fandom bağlantısı ve spoiler kalkanıyla
+- Yapay zekâ anahtarını koruyan Cloudflare Worker (erişim kodu, köken listesi, hız ve günlük harcama sınırı)
 
 ### v2.8.0
 - Kategoriler otomatik belirlenir; mevcut arşiv önizlemeli olarak yeniden düzenlenebilir

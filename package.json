@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "İzlek: dizi ve filmlerinin izini sür",
   "scripts": {
-    "test": "node --test tests/app.test.mjs",
+    "test": "node --test tests/app.test.mjs tests/farki-ne-worker.test.mjs",
     "build:css": "tailwindcss -c tailwind.config.js -i tailwind.input.css -o css/tailwind.css --minify"
   },
   "repository": {

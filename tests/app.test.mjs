@@ -2345,3 +2345,194 @@ test('pencereye geri dönüş: detay penceresi durumunu korur, Esc ile kapanan f
     for (let i = 0; i < 8; i++) await new Promise(r => setTimeout(r, 30)); // otomatik doldurma bitsin
     w.close();
 });
+
+// --- Bağlantı haritası ---
+function mockConnectionTmdb(w) {
+    w.localStorage.setItem('tmdbKey', 'test');
+    const json = body => ({ ok: true, status: 200, json: async () => body });
+    const calls = [];
+    w.fetch = async url => {
+        const u = new URL(url);
+        const p = u.pathname.replace(/^\/3/, '');
+        calls.push(p + u.search);
+        const kw = u.searchParams.get('with_keywords');
+        const country = u.searchParams.get('with_origin_country');
+        const tv = p.endsWith('/tv');
+        if (p === '/tv/70523') return json({ id: 70523, created_by: [{ id: 11, name: 'Baran bo Odar' }, { id: 12, name: 'Jantje Friese' }],
+            aggregate_credits: { cast: [{ id: 21, name: 'Louis Hofmann', roles: [{ character: 'Jonas' }] }] } });
+        if (p === '/person/11' || p === '/person/12') return json({ id: Number(p.slice(-2)), name: p.endsWith('11') ? 'Baran bo Odar' : 'Jantje Friese', combined_credits: {
+            cast: [], crew: [
+                { id: 70523, media_type: 'tv', name: 'Dark', job: 'Creator', vote_count: 9000 },
+                { id: 90669, media_type: 'tv', name: '1899', job: 'Creator', vote_count: 1500, first_air_date: '2022-11-17', poster_path: '/a.jpg' },
+                { id: 555, media_type: 'tv', name: 'Sonnental', job: 'Creator', vote_count: 0, first_air_date: '2027-01-01' }] } });
+        if (p === '/person/21') return json({ id: 21, name: 'Louis Hofmann', combined_credits: { cast: [
+            { id: 70523, media_type: 'tv', name: 'Dark', character: 'Jonas', vote_count: 9000 },
+            { id: 801, media_type: 'movie', title: 'Kara Toprak', character: 'Sebastian', vote_count: 900 },
+            { id: 802, media_type: 'movie', title: 'Kısa Film', character: 'Çocuk', vote_count: 3 }] } });
+        if (p === '/tv/70523/keywords') return json({ results: [{ id: 4379, name: 'time travel' }, { id: 9999, name: 'small town' }] });
+        if (p === '/tv/70523/recommendations') return json({ results: u.searchParams.get('page') === '1' ? [{ id: 900, name: 'Sevenlerin Dizisi' }] : [] });
+        if (p === '/search/keyword') {
+            const q = u.searchParams.get('query');
+            return json({ results: q === 'time travel' ? [{ id: 4379, name: 'time travel' }] : q === 'mystery' ? [{ id: 9840, name: 'mystery' }] : [] });
+        }
+        if (p.startsWith('/discover/')) {
+            if (u.searchParams.get('page') !== '1') return json({ results: [], total_results: 0 });
+            if (kw === '4379' && !country) return json({ total_results: 40, results: tv ? [{ id: 70523, name: 'Dark' }, { id: 201, name: 'İki Temalı Dizi' }] : [] });
+            if (kw === '9999' && !country) return json({ total_results: 5000, results: tv ? [{ id: 201, name: 'İki Temalı Dizi' }, { id: 90669, name: '1899' }] : [] });
+            if (kw === '4379' && country === 'DE') return json({ total_results: 3, results: tv ? [{ id: 70523, name: 'Dark', vote_count: 9000 }, { id: 301, name: 'Alman Zaman Dizisi', vote_count: 80 }] : [] });
+            if (kw === '4379,9840' && country === 'DE') return json({ total_results: 1, results: tv ? [{ id: 70523, name: 'Dark', vote_count: 9000 }] : [] });
+            if (kw === '9840' && country === 'DE') return json({ total_results: 2, results: tv ? [{ id: 70523, name: 'Dark', vote_count: 9000 }, { id: 302, name: 'Alman Gizem Dizisi', vote_count: 60 }] : [] });
+        }
+        return json({ results: [] });
+    };
+    return calls;
+}
+
+test('bağlantı haritası: aynı yaratıcı, ortak oyuncu ve tema bağları nedenleriyle gösterilir, dallanınca zincir oluşur', async () => {
+    const w = loadApp({ seriesData: [{ id: 1, name: 'Dark', categories: [], tmdbId: 70523, tmdbType: 'tv',
+        seasons: [{ season: 1, totalEpisodes: 10, watchedEpisodes: 10 }], createdAt: '2024-01-01T00:00:00Z' }] });
+    mockConnectionTmdb(w);
+    const doc = w.document;
+    await w.openMapForItem('series', 1);
+    const modal = doc.getElementById('mapModal');
+    assert.ok(modal.classList.contains('active'));
+    const node = key => doc.querySelector(`#mapStage [data-map-node="${key}"]`);
+    const graph = w.eval('currentMapStep().graph');
+
+    // 1899: iki yaratıcı tek bağda değil, iki ayrı bağ; ortak tema (küçük kasaba) tek olduğu için tema sayılmaz
+    const n1899 = graph.nodes.find(n => n.key === 'series:90669');
+    assert.deepEqual(plain(n1899.links.creator), ['Baran bo Odar', 'Jantje Friese']);
+    assert.equal(n1899.primary, 'creator');
+    assert.equal(n1899.bonds, 2);
+    assert.ok(node('series:90669').querySelector('.cm-bonds').textContent.trim() === '2', 'çok bağlı olanın üstünde bağ sayısı yazar');
+    // Henüz çıkmamış, oy almamış yaratıcı işi de görünür (Sonnental)
+    assert.ok(node('series:555'));
+    // Oyuncu: az oy almış kısa film sayılmaz, kendisi (Dark) haritada yok
+    assert.ok(node('movie:801'));
+    assert.ok(!node('movie:802'));
+    assert.ok(!node('series:70523'));
+    // İki ortak tema: tema bağı; yalnızca TMDB benzerlerinde çıkan: "sevenler" bağı
+    assert.deepEqual(plain(graph.nodes.find(n => n.key === 'series:201').links.theme), ['Zaman yolculuğu', 'Küçük kasaba']);
+    assert.equal(graph.nodes.find(n => n.key === 'series:900').primary, 'similar');
+    // Büyük daire: daha çok bağ
+    assert.ok(n1899.size > graph.nodes.find(n => n.key === 'movie:801').size);
+    // Merkezdeki yapım izlendi: halkası yeşil
+    assert.ok(doc.querySelector('#mapStage .cm-center').classList.contains('is-watched'));
+
+    // Süzgeç çubuğu sayıları ve açıklamalar
+    const filters = Array.from(doc.querySelectorAll('#mapTools .cm-filter')).map(b => b.textContent.replace(/\s+/g, ' ').trim());
+    assert.deepEqual(filters, ['Aynı yaratıcı 2', 'Ortak oyuncu 1', 'Ortak tema 1', 'Sevenler bunu da izledi 1']);
+    // Özet: izlemediklerin arasından en çok bağı olan önerilir
+    assert.ok(doc.querySelector('#mapPanel .cm-best').textContent.includes('1899'));
+
+    // Düğüme dokun: nedenler ve iplik etiketleri
+    node('series:90669').click();
+    const panel = doc.getElementById('mapPanel');
+    assert.ok(panel.textContent.includes('Baran bo Odar ve Jantje Friese imzası var'));
+    assert.ok(panel.querySelector('[data-rec-add="series:90669"]'), 'listede değilse tek dokunuşla eklenir');
+    assert.equal(doc.querySelectorAll('#mapStage .cm-thread.is-on').length, 1);
+    assert.ok(doc.querySelector('#mapStage .cm-thread-label').textContent.includes('Yaratıcı'));
+
+    // Süzgeç: yaratıcı bağını gizleyince seçim de kalkar, düğüm gizlenir
+    doc.querySelector('#mapTools [data-map-filter="creator"]').click();
+    assert.ok(node('series:90669').classList.contains('is-hidden'));
+    assert.ok(!doc.querySelector('#mapPanel .cm-reasons'));
+    doc.querySelector('#mapTools [data-map-filter="creator"]').click();
+
+    // Dallan: 1899 merkeze geçer, zincir Dark → 1899
+    node('series:90669').click();
+    await w.mapExpand('series:90669');
+    const steps = Array.from(doc.querySelectorAll('#mapTrail .cm-step')).map(s => s.textContent.trim());
+    assert.deepEqual(steps, ['Dark', '1899']);
+    assert.ok(doc.querySelector('#mapTrail .cm-trail-link').classList.contains('is-creator'));
+    assert.ok(doc.querySelector('#mapTrail .cm-step:last-of-type').classList.contains('is-current'));
+    assert.ok(doc.querySelector('#mapStage .cm-center').textContent.includes('1899'));
+    // Zincirdeki ilk adıma dönünce harita önbellekten gelir
+    doc.querySelector('#mapTrail [data-map-step="0"]').click();
+    await settle();
+    assert.ok(doc.querySelector('#mapStage .cm-center').textContent.includes('Dark'));
+    w.close();
+});
+
+test('bağlantı haritası: listeye eklenince pencere geri gelir ve halka rengi değişir', async () => {
+    const w = loadApp({ seriesData: [{ id: 1, name: 'Dark', categories: [], tmdbId: 70523, tmdbType: 'tv',
+        seasons: [{ season: 1, totalEpisodes: 10, watchedEpisodes: 2 }], createdAt: '2024-01-01T00:00:00Z' }] });
+    mockConnectionTmdb(w);
+    const doc = w.document;
+    await w.openMapForItem('series', 1);
+    assert.ok(doc.querySelector('#mapStage [data-map-node="series:201"]').classList.contains('is-new'));
+    doc.querySelector('#mapStage [data-map-node="series:201"]').click();
+    doc.querySelector('#mapPanel [data-rec-add="series:201"]').click();
+    assert.ok(!doc.getElementById('mapModal').classList.contains('active'), 'ekleme formu açılınca harita askıya alınır');
+    w.eval(`seriesData.push(normalizeSeriesItem({ id: 2, name: 'İki Temalı Dizi', tmdbId: 201, tmdbType: 'tv', categories: [], seasons: [{ season: 1, totalEpisodes: 8, watchedEpisodes: 0 }] }))`);
+    w.closeModal(doc.getElementById('seriesModal'));
+    assert.ok(doc.getElementById('mapModal').classList.contains('active'));
+    assert.ok(doc.querySelector('#mapStage [data-map-node="series:201"]').classList.contains('is-listed'));
+    assert.ok(doc.querySelector('#mapPanel [data-go-card="series:2"]'), 'listedekinin detayı açılabilir');
+    await settle();
+    w.close();
+});
+
+test('bağlantı haritası: konudan başlar, ülke ve temalar ayrılır, hepsine uyan daha büyük görünür', async () => {
+    const w = loadApp();
+    const calls = mockConnectionTmdb(w);
+    const doc = w.document;
+    assert.deepEqual(plain(w.parseTopicParts('zaman yolculuğu + Almanya, gizem ve zaman yolculuğu')), ['zaman yolculuğu', 'Almanya', 'gizem']);
+    assert.equal(w.topicCountryCode('alman'), 'DE');
+    assert.equal(w.topicCountryCode('Güney Kore'), 'KR');
+    await w.openConnectionMap({ type: 'topic', query: 'zaman yolculuğu + Almanya + gizem' });
+    const graph = w.eval('currentMapStep().graph');
+    assert.equal(graph.center.label, 'Zaman yolculuğu + Almanya + Gizem');
+    assert.ok(calls.some(c => c.includes('with_keywords=4379%2C9840') && c.includes('with_origin_country=DE')), 'temalar VE, ülke süzgeç olarak sorulur');
+    const dark = graph.nodes.find(n => n.key === 'series:70523');
+    const partial = graph.nodes.find(n => n.key === 'series:301');
+    assert.deepEqual(plain(dark.links.theme).sort(), ['Gizem', 'Zaman yolculuğu'].sort());
+    assert.deepEqual(plain(partial.links.theme), ['Zaman yolculuğu']);
+    assert.deepEqual(plain(partial.links.country), ['Almanya']);
+    assert.ok(dark.size > partial.size);
+    assert.ok(doc.querySelector('#mapStage .cm-center--topic').textContent.includes('Almanya'));
+    doc.querySelector('#mapStage [data-map-node="series:70523"]').click();
+    assert.ok(doc.getElementById('mapPanel').textContent.includes('2/2 ortak tema'));
+    w.close();
+});
+
+test('bağlantı haritası: düğümler üst üste binmez, harita dışına taşmaz', () => {
+    const w = loadApp();
+    const nodes = Array.from({ length: 18 }, (_, i) => ({ key: 'k' + i, rec: { title: 'T' + i, vote: 7 },
+        links: { creator: i < 3 ? ['A'] : [], cast: i >= 3 && i < 7 ? [{ name: 'B' }] : [], theme: i >= 7 ? ['x', 'y'].slice(0, 1 + (i % 2)) : [], similar: i % 5 === 0, country: [] } }));
+    const picked = w.pickMapNodes(nodes);
+    assert.equal(picked.length, 18);
+    for (let i = 0; i < picked.length; i++) {
+        const a = picked[i];
+        assert.ok(a.x - a.size / 2 >= 0 && a.x + a.size / 2 <= 100 && a.y - a.size / 2 >= 0 && a.y + a.size / 2 <= 100, 'harita içinde');
+        assert.ok(Math.hypot(a.x - 50, a.y - 50) >= (18 + a.size) / 2, 'merkezle çakışmaz');
+        for (let j = i + 1; j < picked.length; j++) {
+            const b = picked[j];
+            assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= (a.size + b.size) / 2, `${a.key} ile ${b.key} çakışmıyor`);
+        }
+    }
+    w.close();
+});
+
+test('bağlantı haritası: Keşfet kutusu listeden ve konudan başlatır, benzerler penceresinden açılır', async () => {
+    const w = loadApp({ seriesData: [{ id: 1, name: 'Dark', categories: [], tmdbId: 70523, tmdbType: 'tv', myRating: 9,
+        seasons: [{ season: 1, totalEpisodes: 10, watchedEpisodes: 10 }], createdAt: '2024-01-01T00:00:00Z' }] });
+    mockConnectionTmdb(w);
+    const doc = w.document;
+    w.renderMapStartSuggest();
+    assert.ok(doc.querySelector('#mapStartSuggest [data-map-item="series:1"]'), 'listenden başla önerisi');
+    doc.querySelector('[data-map-mode="topic"]').click();
+    assert.ok(doc.getElementById('mapStartInput').placeholder.includes('Almanya'));
+    assert.ok(doc.querySelectorAll('#mapStartSuggest [data-map-topic]').length >= 3);
+    doc.querySelector('[data-map-mode="title"]').click();
+    doc.querySelector('#mapStartSuggest [data-map-item="series:1"]').click();
+    for (let i = 0; i < 10; i++) await settle();
+    assert.ok(doc.getElementById('mapModal').classList.contains('active'));
+    assert.ok(doc.getElementById('mapTitle').textContent.includes('Dark'));
+    w.closeModal(doc.getElementById('mapModal'));
+    await w.showSimilarFor('series', 1);
+    doc.getElementById('recsModalMap').click();
+    for (let i = 0; i < 10; i++) await settle();
+    assert.ok(doc.getElementById('mapModal').classList.contains('active') && !doc.getElementById('recsModal').classList.contains('active'));
+    w.close();
+});

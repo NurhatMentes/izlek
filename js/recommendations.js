@@ -215,16 +215,18 @@ async function fetchThemes(kind, tmdbId) {
 
 // Verilen temaların HEPSİNİ taşıyan dizi ve filmler birlikte (önbellekli).
 // total: temanın TMDB'de kaç yapımda geçtiği; nadir tema daha ayırt edicidir.
-async function fetchThemeTitles(keywordIds, pages = 2) {
-    const ids = [].concat(keywordIds).map(Number).sort((x, y) => x - y);
-    const cacheKey = 'themeTitles2:' + ids.join(',') + ':' + pages;
+// options.country: yalnızca o ülkenin yapımları (tema verilmezse ülkenin en çok oy alanları)
+async function fetchThemeTitles(keywordIds, pages = 2, options = {}) {
+    const ids = [].concat(keywordIds).filter(x => x != null).map(Number).sort((x, y) => x - y);
+    const country = options.country ? String(options.country).toUpperCase() : '';
+    const cacheKey = 'themeTitles2:' + ids.join(',') + ':' + pages + (country ? ':' + country : '');
     const cached = safeParse(cacheKey, null);
     if (cached && Date.now() - cached.at < RECS_CACHE_TTL && Array.isArray(cached.items)) return cached;
     const jobs = [];
     for (const kind of ['series', 'movie']) {
         for (let page = 1; page <= pages; page++) {
             jobs.push(tmdbFetch(kind === 'series' ? '/discover/tv' : '/discover/movie',
-                { with_keywords: ids.join(','), sort_by: 'vote_count.desc', 'vote_count.gte': 20, page })
+                { with_keywords: ids.length ? ids.join(',') : undefined, with_origin_country: country || undefined, sort_by: 'vote_count.desc', 'vote_count.gte': 20, page })
                 .then(data => ({ kind, page, data })));
         }
     }

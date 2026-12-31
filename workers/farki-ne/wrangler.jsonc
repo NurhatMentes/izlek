@@ -1,0 +1,33 @@
+// İzlek "Farkı ne?" Worker'ı. Bu dosyada GİZLİ BİLGİ YOKTUR ve olmamalıdır.
+// Anahtarlar yalnızca "wrangler secret put" ile Cloudflare'e yazılır (bkz. KURULUM.md).
+{
+    "name": "izlek-farki-ne",
+    "main": "src/index.js",
+    "compatibility_date": "2026-12-30",
+    // Sadece workers.dev adresi; özel alan adı gerekmez
+    "workers_dev": true,
+    "vars": {
+        // Virgülle ayrılmış izinli siteler (sonunda / olmadan)
+        "ALLOWED_ORIGINS": "https://nurhatmentes.github.io",
+        // Günde en çok kaç yeni kart seti üretilir (önbellekten gelenler sayılmaz)
+        "DAILY_GENERATION_LIMIT": "30",
+        // Günde en çok kaç dolar harcanır (OpenRouter'ın bildirdiği maliyet)
+        "DAILY_BUDGET_USD": "0.10",
+        "MAX_OUTPUT_TOKENS": "1400"
+    },
+    "kv_namespaces": [
+        // "npx wrangler kv namespace create DIFF_KV" çıktısındaki id buraya yazılır (id gizli değildir)
+        { "binding": "DIFF_KV", "id": "KV_NAMESPACE_ID_BURAYA" }
+    ],
+    "ratelimits": [
+        // IP başına dakikada 10 istek
+        { "name": "RL_CLIENT", "namespace_id": "41001", "simple": { "limit": 10, "period": 60 } },
+        // Tüm Worker için dakikada 30 istek
+        { "name": "RL_GLOBAL", "namespace_id": "41002", "simple": { "limit": 30, "period": 60 } }
+    ],
+    "observability": {
+        "enabled": true,
+        "logs": { "enabled": true, "head_sampling_rate": 1 },
+        "traces": { "enabled": true, "head_sampling_rate": 0.1 }
+    }
+}

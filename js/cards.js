@@ -489,6 +489,7 @@ function renderCardDetail() {
     loadDetailEpisodes();
     loadDetailExtras();
     renderDetailJournal();
+    renderDetailDifferences();
 }
 
 function openCardDetail(kind, id) {

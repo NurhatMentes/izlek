@@ -14,6 +14,7 @@ setupJournal();
 setupTaste();
 setupExplore();
 setupConnections();
+setupDifferences();
 setupCategories();
 
 // Son açık sekmeyi hatırla

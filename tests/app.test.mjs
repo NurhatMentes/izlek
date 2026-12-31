@@ -2536,3 +2536,128 @@ test('bağlantı haritası: Keşfet kutusu listeden ve konudan başlatır, benze
     assert.ok(doc.getElementById('mapModal').classList.contains('active') && !doc.getElementById('recsModal').classList.contains('active'));
     w.close();
 });
+
+// =====================================================================
+// "Farkı ne?" kartları
+// =====================================================================
+const diffResponse = {
+    kind: 'series', tmdbId: 82856, wiki: 'starwars', cached: false, model: 'm',
+    pairs: [
+        { a: { name: 'Mandalorian', url: 'https://starwars.fandom.com/wiki/Mandalorian', verified: true },
+          b: { name: 'Ödül avcısı', url: 'https://evil.example/x', verified: false },
+          type: 'kavram', difference: 'Mandalorian bir inanç, ödül avcılığı bir meslektir.', season: null, spoiler: false },
+        { a: { name: '<img src=x onerror=alert(1)>', verified: false }, b: { name: 'Grogu', verified: false },
+          type: 'karakter', difference: 'Üçüncü sezonun sırrı.', season: 3, spoiler: false },
+        { a: { name: 'Razor Crest', verified: false }, b: { name: 'N-1', verified: false },
+          type: 'araç', difference: 'Final sürprizi.', season: null, spoiler: true }
+    ]
+};
+
+const mandoSeries = { id: 1, name: 'The Mandalorian', tmdbId: 82856, tmdbType: 'tv', categories: [], createdAt: '2024-01-01T00:00:00Z',
+    seasons: [{ season: 1, totalEpisodes: 8, watchedEpisodes: 8 }, { season: 2, totalEpisodes: 8, watchedEpisodes: 2 }, { season: 3, totalEpisodes: 8, watchedEpisodes: 0 }] };
+
+test('Farkı ne?: Worker bağlı değilken detayda yalnızca açıklama ve ayar bağlantısı görünür', () => {
+    const w = loadApp({ seriesData: [mandoSeries] });
+    const doc = w.document;
+    w.openCardDetail('series', 1);
+    const section = doc.querySelector('#cardDetailBody .differences');
+    assert.ok(section, 'bölüm eklenir');
+    assert.ok(section.textContent.includes('Farkı ne?'));
+    assert.ok(section.querySelector('[data-diff-settings]'), 'ayar düğmesi var');
+    assert.ok(!section.querySelector('[data-diff-load]'), 'bağlı değilken üretim düğmesi yok');
+    section.querySelector('[data-diff-settings]').click();
+    assert.ok(doc.getElementById('settingsModal').classList.contains('active'));
+    assert.ok(doc.getElementById('farkiNeUrlInput'), 'ayarlarda Worker alanı var');
+    w.close();
+});
+
+test('Farkı ne?: Worker adresi yalnızca https olabilir', () => {
+    const w = loadApp();
+    assert.equal(w.normalizeWorkerUrl('https://a.workers.dev/'), 'https://a.workers.dev');
+    assert.equal(w.normalizeWorkerUrl('http://a.workers.dev'), '');
+    assert.equal(w.normalizeWorkerUrl('https://user:pw@a.workers.dev'), '');
+    assert.equal(w.normalizeWorkerUrl('https://a.workers.dev/?x=1'), '');
+    assert.equal(w.normalizeWorkerUrl('javascript:alert(1)'), '');
+    assert.equal(w.normalizeWorkerUrl('https://evil.example'), '', 'sayfa kuralı yalnızca workers.dev adreslerine izin verir');
+    const csp = w.document.querySelector('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+    assert.ok(/connect-src[^;]*https:\/\/\*\.workers\.dev/.test(csp), 'CSP Worker isteğine izin verir');
+    w.close();
+});
+
+test('Farkı ne?: istek Worker\'a erişim koduyla gider, kartlar önbelleğe yazılır, spoiler kalkanı çalışır', async () => {
+    const w = loadApp({ seriesData: [mandoSeries] });
+    w.localStorage.setItem('farkiNeUrl', 'https://izlek-farki-ne.test.workers.dev');
+    w.localStorage.setItem('farkiNeToken', 'gizli-kod');
+    const calls = [];
+    w.fetch = async (url, options = {}) => {
+        calls.push({ url, options });
+        return { ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(diffResponse)) };
+    };
+    const doc = w.document;
+    w.openCardDetail('series', 1);
+    doc.querySelector('#cardDetailBody [data-diff-load]').click();
+    for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 10));
+
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, 'https://izlek-farki-ne.test.workers.dev/v1/differences');
+    assert.equal(calls[0].options.headers.Authorization, 'Bearer gizli-kod');
+    const sent = JSON.parse(calls[0].options.body);
+    assert.deepEqual(Object.keys(sent).sort(), ['kind', 'originalTitle', 'title', 'tmdbId', 'year'], 'istem veya model gönderilmez');
+    assert.equal(sent.tmdbId, 82856);
+    assert.ok(w.localStorage.getItem('differences:series:82856'), 'önbelleğe yazılır');
+
+    const cards = doc.querySelectorAll('#cardDetailBody .diff-card');
+    assert.equal(cards.length, 3);
+    assert.ok(!cards[0].classList.contains('is-hidden'), 'spoiler olmayan açık');
+    assert.ok(cards[1].classList.contains('is-hidden'), '3. sezon bilgisi, 2. sezondaki kullanıcıya gizli');
+    assert.ok(cards[1].textContent.includes('3. sezon'));
+    assert.ok(cards[2].classList.contains('is-hidden'), 'büyük sürpriz, dizi bitmediği için gizli');
+    assert.equal(doc.querySelector('#cardDetailBody .diff-card img'), null, 'model metni HTML olarak işlenmez');
+    // Güvenilmeyen bağlantı Fandom dışındaysa wiki içi aramaya düşer
+    const links = Array.from(cards[0].querySelectorAll('a.diff-wiki')).map(a => a.getAttribute('href'));
+    assert.deepEqual(links, ['https://starwars.fandom.com/wiki/Mandalorian', 'https://starwars.fandom.com/wiki/Special:Search?query=%C3%96d%C3%BCl%20avc%C4%B1s%C4%B1']);
+
+    cards[1].querySelector('[data-diff-reveal]').click();
+    assert.ok(!doc.querySelectorAll('#cardDetailBody .diff-card')[1].classList.contains('is-hidden'), 'dokununca açılır');
+
+    // Detay yeniden açılınca önbellekten gelir, tekrar istek atılmaz
+    w.closeCardDetail();
+    w.eval('diffState.clear()');
+    w.openCardDetail('series', 1);
+    assert.equal(doc.querySelectorAll('#cardDetailBody .diff-card').length, 3);
+    assert.equal(calls.length, 1);
+    w.close();
+});
+
+test('Farkı ne?: Worker hatası açıklayıcı mesajla gösterilir, tekrar denenebilir', async () => {
+    const w = loadApp({ moviesData: [{ id: 5, name: 'Film', tmdbId: 9, tmdbType: 'movie', categories: [], createdAt: '2024-01-01T00:00:00Z' }] });
+    w.localStorage.setItem('farkiNeUrl', 'https://x.workers.dev');
+    w.localStorage.setItem('farkiNeToken', 'yanlis');
+    w.fetch = async () => ({ ok: false, status: 401, json: async () => ({ error: 'unauthorized', message: 'x' }) });
+    const doc = w.document;
+    w.openCardDetail('movie', 5);
+    doc.querySelector('#cardDetailBody [data-diff-load]').click();
+    for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 10));
+    const section = doc.querySelector('#cardDetailBody .differences');
+    assert.ok(section.querySelector('.diff-error').textContent.includes('Erişim kodu hatalı'));
+    assert.ok(section.querySelector('[data-diff-load]').textContent.includes('Tekrar dene'));
+    w.close();
+});
+
+test('Farkı ne?: erişim kodu kaydedilince senkrona girmez', async () => {
+    const w = loadApp();
+    const doc = w.document;
+    w.fetch = async () => ({ ok: true, status: 200, json: async () => ({ ok: true, today: { generations: 0, generationLimit: 30, usd: 0, usdLimit: 0.1 } }) });
+    doc.getElementById('openSettings').click();
+    doc.getElementById('farkiNeUrlInput').value = 'https://x.workers.dev/';
+    doc.getElementById('farkiNeTokenInput').value = 'kod';
+    doc.getElementById('saveFarkiNeBtn').click();
+    for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 10));
+    assert.equal(w.localStorage.getItem('farkiNeUrl'), 'https://x.workers.dev');
+    assert.equal(w.localStorage.getItem('farkiNeToken'), 'kod');
+    assert.ok(!w.eval('DATA_KEYS').includes('farkiNeToken') && !w.eval('DATA_KEYS').includes('farkiNeUrl'));
+    const payload = JSON.stringify(await w.buildCloudPayload());
+    assert.ok(!payload.includes('farkiNe') && !payload.includes('"kod"'), 'senkron yüküne girmez');
+    assert.ok(doc.getElementById('farkiNeStatus').textContent.includes('Worker çalışıyor'));
+    w.close();
+});

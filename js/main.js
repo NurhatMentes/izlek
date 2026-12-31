@@ -13,6 +13,7 @@ setupStory();
 setupJournal();
 setupTaste();
 setupExplore();
+setupConnections();
 setupCategories();
 
 // Son açık sekmeyi hatırla

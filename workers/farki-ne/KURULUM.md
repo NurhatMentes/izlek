@@ -11,7 +11,7 @@ Site Worker'a yalnızca "şu dizi, şu TMDB kimliği" der; Worker sabit istemle 
 | Worker gizlisi (`wrangler secret`) | Anahtar ne depoda ne tarayıcıda görünür | Kaynak koddan / sayfadan anahtar çalınması |
 | Erişim kodu (`ACCESS_TOKEN`) | Kodu bilmeyen her istek 401 alır; sabit sürede karşılaştırılır | Worker adresini bulan yabancının senin kredini harcaması |
 | Köken listesi (`ALLOWED_ORIGINS`) | Yalnızca İzlek'in adresinden gelen tarayıcı istekleri | Başka sitelerin Worker'ını gömmesi |
-| Hız sınırı (`ratelimits`) | IP başına dakikada 10, toplam dakikada 30 istek | Kod sızsa bile hızlı boşaltma |
+| Hız sınırı (`ratelimits`) | IP başına dakikada 10, toplam dakikada 10 istek | Kod sızsa bile hızlı boşaltma |
 | Günlük tavan | Günde en çok 30 yeni üretim ve 0,10 $ (değiştirilebilir) | Uzun süreli kötüye kullanım |
 | Sabit model + sabit istem | İstemci istem gönderemez; model `deepseek/deepseek-v4.1-flash-1214` | Worker'ın genel amaçlı sohbet botu olarak kullanılması |
 | Önbellek (KV, 180 gün) | Bir yapım bir kez üretilir, sonra ücretsiz | Gereksiz harcama |

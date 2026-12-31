@@ -17,13 +17,13 @@
     },
     "kv_namespaces": [
         // "npx wrangler kv namespace create DIFF_KV" çıktısındaki id buraya yazılır (id gizli değildir)
-        { "binding": "DIFF_KV", "id": "KV_NAMESPACE_ID_BURAYA" }
+        { "binding": "DIFF_KV", "id": "5770167f57554cc0928e295b43a432da" }
     ],
     "ratelimits": [
         // IP başına dakikada 10 istek
         { "name": "RL_CLIENT", "namespace_id": "41001", "simple": { "limit": 10, "period": 60 } },
-        // Tüm Worker için dakikada 30 istek
-        { "name": "RL_GLOBAL", "namespace_id": "41002", "simple": { "limit": 30, "period": 60 } }
+        // Tüm Worker için dakikada 10 istek
+        { "name": "RL_GLOBAL", "namespace_id": "41002", "simple": { "limit": 10, "period": 60 } }
     ],
     "observability": {
         "enabled": true,

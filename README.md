@@ -29,6 +29,7 @@ Verilerin tarayıcında kalır; istersen kendi GitHub hesabın üzerinden cihazl
 - **Otomatik doldurma:** adı yaz, listeden seç; poster, açıklama, fragman, sezonlar ve platform TMDB'den gelir.
 - **Yeni sezon takibi:** tek tıkla ya da haftada bir kendiliğinden tüm dizilerini tarar; çıkmış sezonu ekler, tarihi belli olanı kartta geri sayımla gösterir.
 - **Sırada ne var?:** bir yapımın temalarına (zaman yolculuğu, paralel evren…) göre isabetli dizi ve film önerileri.
+- **Bağlantı haritası:** bir yapımdan ya da konudan başla; aynı yaratıcı, ortak tema ve ortak oyuncu bağları nedenleriyle dallanır, dallandıkça "Dark → 1899" gibi zincirler çıkar.
 - **Farkı ne?:** bir evrende sık karıştırılan ikililer (Mandalorian ile ödül avcısı, Jedi ile Sith…) tek cümlelik farkla; izlemediğin sezonun bilgisi bulanık gelir.
 - **Sinema günlüğü:** her izleyişin tarihi, puanı, notu ve kiminle izlediğin; tekrar izlesen de eskisi kaybolmaz.
 - **Zevk haritası:** hangi türleri, temaları ve kişileri sevdiğin, yalnızca izlediklerinden ve puanlarından çıkar.
@@ -130,6 +131,13 @@ Verilerin tarayıcında kalır; istersen kendi GitHub hesabın üzerinden cihazl
 - Aklından geçeni yaz: "kore tarihi dönem filmleri", "zaman yolculuğu"… Dizi ve film arama kutuları da uyan kategoriyi önerir.
 - **Kendi kategorini kur:** ülke, tür, yıl aralığı, tema ve en düşük puanı birleştir; kategorin cihazların arasında eşitlenir.
 - Sonuçlar TMDB'den gelir; kategorinin isabeti yapımlara TMDB'de girilmiş temalara bağlıdır.
+
+### 🕸️ Bağlantı haritası
+- Bir yapımın çevresini harita olarak gösterir: **aynı yaratıcı** (dizinin yaratıcısı, filmin yönetmeni), **ortak oyuncu** (kadronun ilk 5 oyuncusu), **ortak tema** (TMDB temalarından en az ikisi) ve **sevenler bunu da izledi**. Her bağ türünün iplik rengi ayrıdır.
+- Daire ne kadar büyükse ve üstündeki sayı ne kadar yüksekse o yapımla o kadar çok ortak bağ var. Halka rengi listendeki durumu gösterir: yeşil izledin, mavi listende, kesikli gri yeni.
+- Bir daireye dokununca nedenleri yazar ("Baran bo Odar ve Jantje Friese imzası var", "2/6 ortak tema: Zaman döngüsü · Küçük kasaba"); oradan listene ekler, sonra izle kuyruğuna koyar ya da **Buradan dallan** ile o yapımı merkeze alırsın. Dallandıkça zincir üstte birikir, eski adıma dokunup geri dönebilirsin.
+- **Konudan başla:** "zaman yolculuğu + Almanya + gizem" gibi yaz; temalar ve ülke ayrı ayrı tanınır, hepsine uyanlar büyük görünür.
+- Öneriler sekmesindeki **Bağlantı haritası** kutusundan, detay penceresinden ve 💡 penceresinden açılır. TMDB anahtarı gerekir.
 
 ### 💡 Öneriler ve "Sırada ne var?"
 - Karttaki 💡 düğmesi o yapımın **temalarını** (TMDB anahtar kelimeleri, Türkçeleştirilmiş) çip olarak gösterir.
@@ -241,6 +249,7 @@ Her değişiklik birkaç saniye içinde buluta yazılır; uygulama açılınca, 
 ```
 index.html               Sayfa yapısı
 css/styles.css           Stiller (tema değişkenleri dahil)
+css/connections.css      Bağlantı haritasının stilleri
 css/tailwind.css         Önceden derlenmiş Tailwind (npm run build:css)
 css/differences.css      "Farkı ne?" kartlarının stilleri
 js/                      Uygulama kodu; index.html'deki sırayla, aynı global kapsamda yüklenir
@@ -262,6 +271,7 @@ js/                      Uygulama kodu; index.html'deki sırayla, aynı global k
   journal.js             Sinema günlüğü
   taste.js               Zevk haritası
   explore.js             Özel kategoriler (yeni kategori: EXPLORE_SETS)
+  connections.js         Bağlantı haritası (yaratıcı, tema ve oyuncu bağları, konudan başlatma)
   categories.js          Otomatik kategoriler (kurallar: TV_THEME_RULES)
   differences.js         "Farkı ne?" kartları (fetchDifferences ve renderDifferenceCards başka ekranlarda da kullanılabilir)
   main.js                Uygulamayı başlatır (en son yüklenir)
@@ -296,6 +306,7 @@ Testler `js/` dosyalarını index.html'deki sırayla jsdom içinde çalıştır�
 ## Sürüm notları
 
 ### v2.9.0
+- Bağlantı haritası: yapımdan ya da konudan dallanan, her bağın nedenini yazan harita ve zincir
 - "Farkı ne?" kartları: bir evrende sık karıştırılan ikililer tek cümlelik farkla, Fandom bağlantısı ve spoiler kalkanıyla
 - Yapay zekâ anahtarını koruyan Cloudflare Worker (erişim kodu, köken listesi, hız ve günlük harcama sınırı)
 

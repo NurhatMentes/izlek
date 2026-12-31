@@ -28,11 +28,12 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Sürüm etiketi: her yayında değiştirin (sw.js içindeki CACHE ile aynı tutun) -->
-    <link rel="stylesheet" href="css/styles.css?v=20261230-1">
-    <link rel="stylesheet" href="css/library-toolbar.css?v=20261230-1">
-    <link rel="stylesheet" href="css/differences.css?v=20261230-1">
+    <link rel="stylesheet" href="css/styles.css?v=20261231-1">
+    <link rel="stylesheet" href="css/library-toolbar.css?v=20261231-1">
+    <link rel="stylesheet" href="css/connections.css?v=20261231-1">
+    <link rel="stylesheet" href="css/differences.css?v=20261231-1">
     <!-- Tailwind, `npm run build:css` ile derlenir (tailwind.config.js). Eskiden CDN betiği sayfaya en sona stil eklediği için bu satır styles.css'ten SONRA gelmeli. -->
-    <link rel="stylesheet" href="css/tailwind.css?v=20261230-1">
+    <link rel="stylesheet" href="css/tailwind.css?v=20261231-1">
 </head>
 
 <body class="bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900 min-h-screen">
@@ -403,6 +404,24 @@
         </div>
 
         <div id="discoverContent" class="tab-content hidden">
+            <div class="card p-6 mb-6 cm-start-card">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+                    <h2 class="text-2xl font-bold flex items-center"><i class="fas fa-diagram-project mr-3 text-indigo-400"></i>Bağlantı haritası</h2>
+                    <div class="theme-kinds" role="group" aria-label="Neyden başlansın?">
+                        <button type="button" class="theme-kind is-active" data-map-mode="title" aria-pressed="true">Yapımdan</button>
+                        <button type="button" class="theme-kind" data-map-mode="topic" aria-pressed="false">Konudan</button>
+                    </div>
+                </div>
+                <p class="text-sm opacity-80 mb-4">Bir yapımdan ya da konudan başla. İzlek onu aynı yaratıcı, ortak tema ve ortak oyuncu bağlarıyla dallandırır ve her bağın nedenini yazar. Bir yapıma dokunup oradan dallandıkça "Dark → 1899" gibi zincirler kendiliğinden ortaya çıkar.</p>
+                <form id="mapStartForm" class="cm-start-form" novalidate>
+                    <div class="relative cm-start-field">
+                        <input type="search" id="mapStartInput" class="form-control pl-10" placeholder="Bir dizi ya da film adı yaz..." aria-label="Dizi ya da film adı yaz" autocomplete="off">
+                        <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                    </div>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-diagram-project mr-1"></i> Haritayı aç</button>
+                </form>
+                <div id="mapStartSuggest" class="cm-suggest" aria-live="polite"></div>
+            </div>
             <div class="card p-6 mb-6">
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
                     <h2 class="text-2xl font-bold flex items-center"><i class="fas fa-compass mr-3 text-indigo-400"></i>Bugün ne izlemek istersin?</h2>
@@ -1024,11 +1043,31 @@
         <div class="modal-content recs-modal-content">
             <div class="flex items-center justify-between gap-3 mb-3">
                 <h2 id="recsModalTitle" class="text-xl font-bold"></h2>
+                <button type="button" id="recsModalMap" class="cm-open-btn" title="Bu yapımın yaratıcı, tema ve oyuncu bağlarını haritada gör"><i class="fas fa-diagram-project"></i> Bağlantı haritası</button>
                 <button type="button" id="closeRecsModal" class="close-trailer-btn !text-current" aria-label="Kapat">&times;</button>
             </div>
             <div id="recsModalThemes"></div>
             <div id="recsModalStatus" class="text-sm opacity-80 mb-4"></div>
             <div id="recsModalList" class="recs-grid"></div>
+        </div>
+    </div>
+
+    <!-- Bağlantı haritası -->
+    <div id="mapModal" class="modal cm-modal">
+        <div class="modal-content cm-content" role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+            <div class="cm-head">
+                <div class="cm-head-text">
+                    <p class="cm-eyebrow"><i class="fas fa-diagram-project"></i> Bağlantı haritası</p>
+                    <h2 id="mapTitle" class="cm-title"></h2>
+                </div>
+                <button type="button" id="closeMapModal" class="close-trailer-btn !text-current" aria-label="Kapat">&times;</button>
+            </div>
+            <nav id="mapTrail" class="cm-trail" aria-label="İzlediğin zincir"></nav>
+            <div id="mapTools" class="cm-tools"></div>
+            <div class="cm-body">
+                <div id="mapStage" class="cm-stage"></div>
+                <aside id="mapPanel" class="cm-panel" aria-live="polite"></aside>
+            </div>
         </div>
     </div>
 
@@ -1433,28 +1472,29 @@
 
 
     <!-- Uygulama kodu: dosyalar bu sırayla yüklenir, main.js en sonda -->
-    <script src="js/library-toolbar.js?v=20261230-1"></script>
-    <script src="js/core.js?v=20261230-1"></script>
-    <script src="js/merge.js?v=20261230-1"></script>
-    <script src="js/upcoming.js?v=20261230-1"></script>
-    <script src="js/cards.js?v=20261230-1"></script>
-    <script src="js/forms.js?v=20261230-1"></script>
-    <script src="js/autofill.js?v=20261230-1"></script>
-    <script src="js/tracking.js?v=20261230-1"></script>
-    <script src="js/sync.js?v=20261230-1"></script>
-    <script src="js/recommendations.js?v=20261230-1"></script>
-    <script src="js/sorting.js?v=20261230-1"></script>
-    <script src="js/extras.js?v=20261230-1"></script>
-    <script src="js/episodes.js?v=20261230-1"></script>
-    <script src="js/titles.js?v=20261230-1"></script>
-    <script src="js/story.js?v=20261230-1"></script>
-    <script src="js/share.js?v=20261230-1"></script>
-    <script src="js/journal.js?v=20261230-1"></script>
-    <script src="js/taste.js?v=20261230-1"></script>
-    <script src="js/explore.js?v=20261230-1"></script>
-    <script src="js/categories.js?v=20261230-1"></script>
-    <script src="js/differences.js?v=20261230-1"></script>
-    <script src="js/main.js?v=20261230-1"></script>
+    <script src="js/library-toolbar.js?v=20261231-1"></script>
+    <script src="js/core.js?v=20261231-1"></script>
+    <script src="js/merge.js?v=20261231-1"></script>
+    <script src="js/upcoming.js?v=20261231-1"></script>
+    <script src="js/cards.js?v=20261231-1"></script>
+    <script src="js/forms.js?v=20261231-1"></script>
+    <script src="js/autofill.js?v=20261231-1"></script>
+    <script src="js/tracking.js?v=20261231-1"></script>
+    <script src="js/sync.js?v=20261231-1"></script>
+    <script src="js/recommendations.js?v=20261231-1"></script>
+    <script src="js/sorting.js?v=20261231-1"></script>
+    <script src="js/extras.js?v=20261231-1"></script>
+    <script src="js/episodes.js?v=20261231-1"></script>
+    <script src="js/titles.js?v=20261231-1"></script>
+    <script src="js/story.js?v=20261231-1"></script>
+    <script src="js/share.js?v=20261231-1"></script>
+    <script src="js/journal.js?v=20261231-1"></script>
+    <script src="js/taste.js?v=20261231-1"></script>
+    <script src="js/explore.js?v=20261231-1"></script>
+    <script src="js/connections.js?v=20261231-1"></script>
+    <script src="js/categories.js?v=20261231-1"></script>
+    <script src="js/differences.js?v=20261231-1"></script>
+    <script src="js/main.js?v=20261231-1"></script>
 </body>
 
 </html>

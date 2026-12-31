@@ -190,7 +190,8 @@ function titleExtrasHtml(kind, item) {
     const state = extrasState.get(recKey(kind, item.id));
     if (!state) return '';
     if (state.status === 'loading') return '<p class="episode-note"><i class="fas fa-spinner fa-spin mr-1"></i>Kadro getiriliyor...</p>';
-    return renderCollectionStrip(state.collection, item.id) + renderPeople(state.people);
+    const mapBtn = item.tmdbId ? `<button type="button" class="cm-open-btn cm-open-btn--detail" data-map-item="${kind}:${esc(item.id)}" title="Aynı yaratıcı, ortak tema ve ortak oyuncu bağlarını haritada gör"><i class="fas fa-diagram-project"></i> Bağlantı haritasında aç</button>` : '';
+    return mapBtn + renderCollectionStrip(state.collection, item.id) + renderPeople(state.people);
 }
 
 async function loadDetailExtras() {

@@ -310,6 +310,8 @@ async function callModel(kind, meta, env) {
                     { role: 'system', content: SYSTEM_PROMPT },
                     { role: 'user', content: buildUserMessage(kind, meta) }
                 ],
+                // Bu modelde düşünme varsayılan olarak açıktır ve max_tokens payını tüketip JSON'u yarım bırakabilir
+                reasoning: { effort: 'none' },
                 temperature: 0.3,
                 max_tokens: Math.min(Number(env.MAX_OUTPUT_TOKENS) || 1400, 2000),
                 usage: { include: true }
